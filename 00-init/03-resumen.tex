@@ -1,0 +1,57 @@
+\chapter*{Resumen}
+\addcontentsline{toc}{chapter}{Resumen}
+
+La detección de rostros es una capacidad básica para que un robot interactúe con personas,
+pero las condiciones en que opera un robot, como el movimiento, la poca luz o el contraluz,
+degradan a las cámaras convencionales. Las cámaras de eventos registran los cambios de brillo
+de cada píxel, con alto rango dinámico y sin desenfoque de movimiento, y son una alternativa,
+aunque traen problemas propios: una persona quieta casi no genera eventos, hay pocos datos
+etiquetados y los detectores existentes se diseñaron para autos o para una sola cara.
+
+En este trabajo se estudia la detección de múltiples rostros con cámaras de eventos. Se ajusta
+a rostros RVT, un detector recurrente del estado del arte, sobre el conjunto FES, y se compara
+con una red más simple basada en ResNet-18, sin memoria y con memoria (LSTM y DPLSTM). Además,
+se graba un conjunto propio de 17 tomas con una cámara de eventos EVK4 calibrada junto a una
+webcam, con 1.703 caras etiquetadas a mano, para evaluar los modelos en otra cámara y
+compararlos con un detector RGB en condiciones difíciles.
+
+En escenas reales con grupos de personas (FES \textit{wild}), la red simple con memoria alcanza
+0,59 de AP, frente a 0,45 sin memoria y 0,52 de RVT, y corre en tiempo real en una GPU de
+escritorio. La memoria es el factor que más aporta, porque permite seguir detectando a las
+personas que se quedan quietas. En la cámara propia, sin reentrenar, los modelos de eventos
+quedan por debajo del detector RGB en general (AP50 de 0,49 frente a 0,84), pero lo igualan a
+contraluz y recuperan hasta un tercio de las caras que este pierde. Combinados, el recall a
+contraluz sube de 0,51 a 0,67, con una precisión total de 0,94. Las cámaras de eventos, por lo tanto,
+no reemplazan a las convencionales en un robot, pero las complementan donde estas fallan.
+
+\textbf{Palabras clave:} cámaras de eventos, detección de rostros, redes recurrentes,
+robótica, visión neuromórfica.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Face detection is a basic capability for a robot that interacts with people, but the
+conditions in which robots operate, such as motion, low light or backlight, degrade
+conventional cameras. Event cameras record per-pixel brightness changes with high dynamic range
+and no motion blur, and are an alternative, although they bring their own problems: a person
+who stands still produces almost no events, labeled data is scarce, and existing detectors were
+designed for cars or for a single face.
+
+This work studies multi-face detection with event cameras. RVT, a state-of-the-art recurrent
+detector, is fine-tuned for faces on the FES dataset and compared with a simpler
+ResNet-18-based network, without memory and with memory (LSTM and DPLSTM). In addition, a new
+set of 17 recordings is captured with an EVK4 event camera calibrated alongside a webcam, with
+1,703 hand-labeled faces, to evaluate the models on a different camera and compare them with an
+RGB detector under difficult conditions.
+
+On real scenes with groups of people (FES \textit{wild}), the simple network with memory
+reaches 0.59 AP, compared with 0.45 without memory and 0.52 for RVT, and runs in real time on a
+desktop GPU. Memory is the most important factor, because it allows the detector to keep
+finding people who stand still. On the new camera, without retraining, the event-based models
+are below the RGB detector overall (0.49 vs.\ 0.84 AP50), but they match it under backlight and
+recover up to a third of the faces it misses. Combined, recall under backlight rises from 0.51
+to 0.67, with an overall precision of 0.94. Event cameras therefore do not replace conventional cameras
+on a robot, but they complement them where conventional cameras fail.
+
+\textbf{Keywords:} event cameras, face detection, recurrent networks, robotics,
+neuromorphic vision.

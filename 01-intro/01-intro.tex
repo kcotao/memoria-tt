@@ -1,0 +1,88 @@
+\section{Motivación}
+
+La detección de rostros en imágenes convencionales es un problema prácticamente resuelto:
+existen detectores maduros, rápidos y de libre uso que encuentran decenas de caras en una
+imagen. Con cámaras de eventos la situación es muy distinta. Estas cámaras, que registran
+solo los cambios de brillo de cada píxel, se usan cada vez más en investigación, pero los
+pocos detectores de rostros que existen para ellas se entrenaron o evaluaron con una sola
+persona frente a la cámara (capítulo~\ref{cap:marco}). A la fecha no existe un detector de
+eventos pensado y diseñado para encontrar varias caras a la vez.
+
+Esta falta se nota en la práctica. Muchas grabaciones con cámaras de eventos no tienen una
+cámara convencional al lado, ya sea porque el montaje no lo permite o porque no se pensó en
+ello al grabar. En esos casos no se puede recurrir a un detector RGB para saber dónde están
+las personas, y cualquier análisis que necesite ubicar las caras, como etiquetar datos o
+estudiar a las personas de una escena, tiene que hacerse a mano o resolverse directamente
+con los eventos.
+
+Un detector así también tiene aplicaciones directas. En robótica, un robot que comparte
+espacio con personas necesita saber cuántas hay y dónde están, y las cámaras de eventos ya se
+han usado, por ejemplo, para que un robot navegue entre personas y siga a
+una~\cite{bugueno2025following}. Las cámaras convencionales tienen problemas justamente en
+las condiciones que enfrenta un robot: con una ventana iluminada detrás de las personas, con
+poca luz o al pasar de un lugar oscuro a uno iluminado, las caras quedan en sombra o
+saturadas, y con movimiento rápido la imagen sale borrosa. Las cámaras de eventos no tienen
+desenfoque de movimiento y soportan un rango de iluminación mucho mayor
+(sección~\ref{sec:camaras-eventos}), así que pueden complementar a la cámara RGB en esos
+casos. En el contexto automotriz ocurre algo similar: los sistemas que monitorean a los
+ocupantes de un vehículo enfrentan cambios bruscos de luz, como la entrada a un túnel o el sol
+de frente, y los detectores de rostros con eventos que existen se pensaron para un solo
+conductor~\cite{ryan2021grYolo}, no para todos los ocupantes.
+
+Este trabajo busca atacar ese vacío, la falta de un detector robusto de múltiples rostros
+para cámaras de eventos: desarrollar y evaluar detectores de este tipo, y ver en qué
+condiciones pueden complementar a una cámara convencional.
+
+\section{Problema}
+
+El problema que aborda este trabajo es detectar \textbf{varios rostros a la vez} en el flujo
+de una cámara de eventos, en escenas reales con grupos de personas, sin dejar de detectar
+bien \textbf{un solo rostro} cuando hay una sola persona frente a la cámara. Ambos casos
+importan: en un mismo uso la escena puede pasar de una persona a un grupo y de vuelta, y un
+detector que funcione con grupos pero falle con una persona sola, o al revés, no sirve en la
+práctica.
+
+Las cámaras de eventos
+resuelven parte de las dificultades de las cámaras convencionales, pero traen otras propias:
+\begin{itemize}
+  \item \textbf{Las personas quietas desaparecen.} Una cámara de eventos solo ve lo que
+    cambia. Si una persona deja de moverse, deja de generar eventos, aunque siga frente a la
+    cámara. Un detector que mire solo el instante actual la pierde.
+  \item \textbf{Hay muy pocos datos.} El único conjunto público con eventos reales y grupos
+    de personas es la parte \textit{wild} de \ac{FES}~\cite{bissarinova2024fes}, con 49
+    minutos de grabación. No hay millones de ejemplos como para imágenes.
+  \item \textbf{Las caras son pequeñas.} En \ac{FES} \textit{wild} la mitad de las caras
+    mide menos de 18 píxeles de lado, y en eventos una cara de ese tamaño se reduce a unos
+    pocos bordes.
+  \item \textbf{Los detectores existentes se hicieron para otra cosa.} Los mejores
+    detectores de eventos se diseñaron para autos y peatones; los detectores de rostros con
+    eventos, para una sola persona. No está claro cuánto sirven para grupos de caras.
+  \item \textbf{El sensor tiene ruido.} En condiciones reales aparecen eventos que no
+    corresponden a movimiento, como el ruido de fondo con poca luz o el parpadeo de las luces
+    de interior.
+\end{itemize}
+
+Además, un detector entrenado con un conjunto público debe funcionar con la cámara que
+lleve el robot, que normalmente es otra, con otra resolución y otra sensibilidad.
+
+\section{Contribuciones}
+
+Este trabajo hace las siguientes contribuciones:
+\begin{itemize}
+  \item \textbf{Una comparación de detectores para varios rostros con eventos} en \ac{FES}
+    \textit{wild}, con un protocolo común: un detector del estado del arte en eventos
+    (\ac{RVT}) adaptado a rostros, detectores de otras familias y una red propia más simple,
+    con y sin memoria.
+  \item \textbf{Un detector propio con memoria} que, con una red base ResNet-18, supera a
+    \ac{RVT} en \ac{FES} \textit{wild} (0,59 frente a 0,52 de AP) y corre en tiempo real en
+    una GPU de escritorio. La comparación con y sin memoria muestra que la memoria es lo que
+    más aporta en escenas con personas quietas.
+  \item \textbf{Un conjunto de grabaciones propias} con una cámara de eventos EVK4 y una
+    webcam calibradas entre sí, en condiciones difíciles para una cámara convencional, como
+    contraluz, poca luz y movimiento rápido, con caras etiquetadas a mano.
+  \item \textbf{Una comparación cuantitativa entre eventos y RGB por condición}, aplicando
+    los modelos sin reentrenar sobre la nueva cámara, que muestra en qué escenarios los
+    eventos complementan a una cámara convencional.
+  \item \textbf{Una caracterización del ruido del sensor} y del efecto de filtrarlo en datos
+    reales.
+\end{itemize}

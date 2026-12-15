@@ -1,0 +1,77 @@
+\section{Representaciones de flujos de eventos}
+\label{sec:representaciones}
+
+Una red convolucional o un \textit{Transformer} espera como entrada un tensor de tamaño fijo,
+mientras que una cámara de eventos entrega una lista de longitud variable de tuplas
+$(x, y, t, p)$. Para usar estas redes hay que convertir los eventos de una ventana de tiempo
+en un tensor denso, y la forma de hacerlo influye tanto en la precisión como en el costo
+de cómputo~\cite{gallego2022survey}. Las representaciones más usadas se pueden agrupar en
+cinco familias. La figura~\ref{fig:representaciones} muestra las dos que se usan en este
+trabajo sobre una misma ventana de \ac{FES}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{img/02/representaciones.pdf}
+\caption{Una ventana de 33~ms de la parte \textit{wild} de \ac{FES}~\cite{bissarinova2024fes}
+(escena 09, mitad inferior del cuadro) en distintas representaciones. (a) Histograma por
+polaridad: cuenta los eventos ON y OFF de cada píxel. (b) Lo que agrega el histograma apilado:
+el color indica en qué parte de la ventana ocurrieron los eventos de cada píxel (solo
+píxeles con al menos dos eventos). (c) y (d) LADS~\cite{kielty2026lads} con dos constantes de
+decaimiento, tal como entra a la red (gris medio es superficie cero). La constante larga
+conserva los rostros de personas que se movieron antes de la ventana.}
+\label{fig:representaciones}
+\end{figure}
+
+\subsection{Cuadros e histogramas de eventos}
+
+La representación más simple cuenta, para cada píxel, cuántos eventos llegaron en la
+ventana, normalmente con un canal por polaridad~\cite{maqueda2018steering}. El resultado
+parece una imagen de los bordes que se movieron y se puede alimentar directamente a una
+red diseñada para imágenes. Es muy barata de construir, pero pierde el orden de los eventos
+dentro de la ventana: un borde que se movió de izquierda a derecha y uno que se movió al
+revés producen el mismo histograma.
+
+\subsection{\textit{Voxel grids} e histogramas apilados}
+
+Para conservar parte de la información temporal, la ventana se divide en $B$ intervalos y se
+arma un histograma por intervalo. En el \textit{voxel grid}~\cite{zhu2019unsupervised}, cada
+evento se reparte entre los dos intervalos más cercanos a su marca de tiempo, con
+interpolación lineal, y suma su polaridad. \ac{RVT} usa una variante más simple, los
+histogramas apilados: un histograma por intervalo y por polaridad, que da $2B$
+canales~\cite{gehrig2023rvt}. Más canales describen mejor el movimiento dentro de la
+ventana, a cambio de una entrada más pesada para la primera capa de la red.
+
+\subsection{Superficies temporales}
+
+En vez de contar eventos, una superficie temporal guarda para cada píxel cuánto tiempo pasó
+desde su último evento, normalmente a través de un decaimiento exponencial: un píxel que
+acaba de disparar vale cerca de uno, y su valor cae hacia cero con el
+tiempo~\cite{lagorce2017hots}. El resultado codifica el movimiento reciente como un
+degradado, donde los bordes más nuevos son más brillantes. Variantes como
+HATS~\cite{sironi2018hats} promedian las superficies en vecindarios para hacerlas más
+robustas al ruido. \ac{LADS}~\cite{kielty2026lads}, propuesta para detección de rostros,
+calcula superficies con varias constantes de decaimiento y adapta el decaimiento a la
+actividad local. Las superficies temporales resumen bien el movimiento, pero son más
+costosas de construir que un histograma, porque cada evento actualiza el valor de su píxel.
+
+\subsection{Representaciones aprendidas}
+
+Las representaciones anteriores se diseñan a mano. EST~\cite{gehrig2019est} propuso
+aprenderla: cada evento se transforma con un núcleo cuyos parámetros se entrenan junto con
+el resto de la red, de modo que la representación se ajusta a la tarea. A cambio, el costo
+de construirla depende del número de eventos y es mayor que el de un histograma.
+
+\subsection{Procesamiento sin representación densa}
+
+Por último, algunas redes trabajan directamente con los eventos, sin convertirlos a un
+tensor. Las redes de grafos tratan cada evento como un nodo conectado a sus vecinos en
+espacio y tiempo~\cite{schaefer2022aegnn}, y las redes neuronales de impulsos procesan los
+eventos como pulsos, de forma parecida a como lo hace el sensor. Aprovechan la naturaleza
+dispersa y asíncrona de los datos, pero hoy rinden menos que las redes densas en detección.
+
+\subsection{Elección en este trabajo}
+
+Este trabajo compara dos representaciones: \ac{LADS}, pensada para rostros, y los
+histogramas, que usa \ac{RVT}. Como muestra la sección~\ref{sec:preprocesamiento}, el
+histograma resultó más preciso en \ac{FES} y mucho más barato de construir, una ventaja
+importante cuando todo debe correr en el procesador de un robot.

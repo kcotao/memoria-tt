@@ -1,0 +1,46 @@
+% ------------------------------------------------------------------------------
+% MEMORIA DE TÍTULO — Detección de múltiples rostros con cámaras de eventos
+% Basada en la plantilla USM de Abdel Rojas S. (xip47):
+% https://github.com/xip47/thesis-template-usm
+% Compilar con pdflatex + bibtex + makeglossaries (Overleaf lo hace solo).
+% ------------------------------------------------------------------------------
+\documentclass[letterpaper, 11pt, oneside]{book}
+\input{z-config/packages}
+\input{z-config/structure}
+\input{z-config/macros}
+
+\begin{document}
+\frontmatter
+% ------------------------------------------------------------------------------
+% PORTADA
+% ------------------------------------------------------------------------------
+\portada
+\newpage
+\mbox{}
+\thispagestyle{empty}
+
+% ------------------------------------------------------------------------------
+% PRELIMINARES Y CONTENIDO
+% ------------------------------------------------------------------------------
+\input{00-init/main}
+\input{01-intro/main}
+\input{02-marco-teorico/main}
+\input{03-trabajo-relacionado/main}
+\input{04-metodologia/main}
+\input{05-datos/main}
+\input{06-resultados/main}
+\input{07-conclusiones/main}
+
+% ------------------------------------------------------------------------------
+% BIBLIOGRAFÍA
+% ------------------------------------------------------------------------------
+\backmatter
+\bibliography{\bibliografia}
+
+% ------------------------------------------------------------------------------
+% ANEXOS
+% ------------------------------------------------------------------------------
+\appendix
+\input{anexos/main}
+
+\end{document}

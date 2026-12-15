@@ -1,0 +1,115 @@
+\chapter{Registro de entrenamientos de RVT}
+\label{anx:runs}
+
+La tabla~\ref{tab:runs} reúne las corridas de \ac{RVT} usadas en la
+sección~\ref{sec:ablaciones}. Todas usan \ac{RVT}-\textit{tiny} partiendo de los pesos de
+Gen1, con unos 22.000 pasos de entrenamiento y lotes de 2 secuencias, salvo donde se indica.
+Se usaron tres protocolos de evaluación, que no son comparables entre sí:
+\begin{itemize}
+  \item \textbf{A}: evaluador de \ac{RVT} sobre la escena 09 de \ac{FES} \textit{wild}, con
+    ventanas de 50~ms y etiquetas a 10~Hz. Entrenamiento solo con \textit{wild}.
+  \item \textbf{B}: igual que A, pero con ventanas de 33~ms y etiquetas a 30~Hz, por lo que se
+    evalúan tres veces más cajas.
+  \item \textbf{E}: el evaluador de la red simple (umbral 0,001), sobre la escena 09
+    \textit{wild} y una sesión de laboratorio, con entrenamiento en \textit{wild} más cuatro
+    sesiones de laboratorio. Es el protocolo de la tabla~\ref{tab:fes}.
+\end{itemize}
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{cp{5.2cm}llccc}
+\caption{Corridas de \ac{RVT}. AP, AP50 y AP75 en la prueba \textit{wild}; en el protocolo E
+se indica entre paréntesis el AP de laboratorio. \textit{Hist.}: histograma apilado de 20
+canales. $^{*}$: mismo protocolo y criterios de evaluación, pero con su propio código de
+entrenamiento y aumentos de datos (sección~\ref{sec:rvt}).}
+\label{tab:runs}\\
+\toprule
+Corrida & Cambio & Repr. & Prot. & AP & AP50 & AP75 \\
+\midrule
+\endfirsthead
+\toprule
+Corrida & Cambio & Repr. & Prot. & AP & AP50 & AP75 \\
+\midrule
+\endhead
+1  & Media resolución (192$\times$256)   & \ac{LADS} \textit{er} & A & 0,158 & 0,462 & 0,055 \\
+2  & Resolución completa (384$\times$480) & \ac{LADS} \textit{er} & A & 0,379 & 0,734 & 0,342 \\
+3  & Corrida 2 con más épocas            & \ac{LADS} \textit{er} & A & 0,409 & 0,749 & 0,400 \\
+4  & Ventanas de 33~ms, etiquetas a 30~Hz & \ac{LADS} \textit{er} & B & 0,428 & 0,743 & 0,443 \\
+5  & \ac{RVT}-\textit{small}             & \ac{LADS} \textit{er} & A & 0,442 & -- & -- \\
+6  & \ac{RVT}-\textit{small}, ciclo $\times$1,5 & \ac{LADS} \textit{er} & A & 0,463 & -- & -- \\
+7  & Referencia con histograma           & Hist. & B & 0,540 & 0,862 & 0,627 \\
+8  & Corrida 7, primera capa al azar     & Hist. & B & 0,464 & 0,736 & 0,550 \\
+9  & \ac{LADS} recalibrado a 33~ms        & \ac{LADS} \textit{er} & B & 0,464 & 0,782 & 0,506 \\
+10 & Corrida 9, primera capa al azar     & \ac{LADS} \textit{er} & B & 0,410 & 0,738 & 0,416 \\
+11 & \ac{LADS} logarítmico               & \ac{LADS} \textit{log} & B & 0,492 & 0,802 & 0,562 \\
+12 & Corrida 11, primera capa al azar    & \ac{LADS} \textit{log} & B & 0,409 & 0,721 & 0,426 \\
+13 & Histograma con 20 intervalos (40 canales) & Hist. & B & 0,347 & 0,684 & 0,326 \\
+14 & RT-DETR, sin memoria (otro código)$^{*}$ & Hist. & B & 0,524 & 0,789 & 0,633 \\
+15 & GR-YOLO sin GRU (otro código)$^{*}$  & \ac{LADS} \textit{log} & B & 0,273 & 0,589 & 0,206 \\
+16 & Corrida 11 sin \ac{LSTM}             & \ac{LADS} \textit{log} & B & 0,316 & 0,606 & 0,294 \\
+17 & Corrida 9 sin \ac{LSTM}              & \ac{LADS} \textit{er} & B & 0,343 & 0,653 & 0,324 \\
+18 & Corrida 7 sin \ac{LSTM}              & Hist. & B & 0,262 & -- & -- \\
+19 & \ac{LSTM} sin preentrenar            & \ac{LADS} \textit{log} & B & 0,424 & 0,740 & 0,453 \\
+20 & Corrida 19 con el doble de pasos     & \ac{LADS} \textit{log} & B & 0,466 & 0,763 & 0,530 \\
+21 & Aumentos reforzados                 & Hist. & B & 0,544 & 0,852 & 0,647 \\
+22 & Más 2 sesiones de laboratorio       & Hist. & B & 0,505 & -- & -- \\
+23 & Más mosaicos de laboratorio         & Hist. & B & 0,479 & -- & -- \\
+24 & Repetición de la corrida 7          & Hist. & B & 0,539 & 0,862 & 0,625 \\
+25 & Repetición de la corrida 21         & Hist. & B & 0,494 & 0,804 & 0,567 \\
+26 & \ac{LADS} con polaridades separadas  & \ac{LADS} \textit{log} & B & 0,511 & 0,792 & 0,612 \\
+27 & Corrida 7 con \textit{wild} y laboratorio & Hist. & E & 0,515 (0,713) & 0,874 & 0,564 \\
+28b & Corrida 27 sin \ac{LSTM}            & Hist. & E & 0,298 (0,620) & 0,608 & 0,258 \\
+29 & Corrida 27 con muestreo mixto       & Hist. & E & 0,471 (0,432) & 0,857 & 0,477 \\
+-- & Corrida 27 con \ac{FES} filtrado (\ac{BAF} 10~ms) & Hist. & E & 0,494 (0,714) & 0,829 & 0,552 \\
+\bottomrule
+\end{longtable}
+}
+% Fuente: fes_rvt/ENTRENAMIENTOS_GPU.md (secciones 6-29 y 35-36), PLAN_EXPERIMENTOS.md y
+% salida/eval_escalera_*.log (otro PC). Corridas 14 (RT-DETR, 0,524) y 15 (GR-YOLO, 0,273) son de
+% otras familias (sección 4.2). La 29 tiene un resultado de laboratorio anómalo sin investigar.
+% Corrida 7 reevaluada con el protocolo E (solo wild en entrenamiento): 0,551 wild / 0,408 lab.
+
+\chapter{Registro de la sesión de grabación}
+\label{anx:sesion}
+
+La tabla~\ref{tab:sesion} lista todas las tomas de la sesión de grabación propia, del 26 de
+noviembre de 2026, con su duración y el número de eventos registrados por la EVK4.
+
+{\small
+\begin{longtable}{lp{7.2cm}rrc}
+\caption{Tomas de la sesión de grabación. \textit{Manual}: tiene cuadros clave etiquetados a
+mano.}
+\label{tab:sesion}\\
+\toprule
+Toma & Descripción & Duración & Eventos & Manual \\
+\midrule
+\endfirsthead
+\toprule
+Toma & Descripción & Duración & Eventos & Manual \\
+\midrule
+\endhead
+A1\_01 & Caras grandes: acercarse a 0,4--0,7~m, de frente y de perfil & 72~s & 337~M & sí \\
+A1\_02 & Muy de cerca: 0,3--0,5~m, entrando y saliendo por los bordes & 76~s & 242~M & sí \\
+A4\_01 & Giro de cabeza a unos 1 y 2~m & 67~s & 123~M & sí \\
+C1\_01 & Movimiento rápido de cabeza, primero lento y después brusco & 28~s & 118~M & sí \\
+C2\_01 & Poca luz: luces apagadas, con la ventana de fondo & 38~s & 10~M & sí \\
+C2\_02 & Oscuro: carpa sobre la persona, a unos 0,5~m & 43~s & 32~M & sí \\
+C2\_03 & Igual que C2\_02, con la EVK4 más sensible & 40~s & 383~M & sí \\
+C3\_01 & Contraluz con una ventana detrás: sentado, de pie y acercándose & 33~s & 38~M & sí \\
+C3\_02 & Contraluz con una ventana detrás, sentado & 42~s & 62~M & sí \\
+C3\_03 & Entrar y salir de un recinto oscuro hacia una zona con sol & 72~s & 185~M & sí \\
+C3\_04 & Igual que C3\_03, de forma continua & 56~s & 295~M & sí \\
+C4\_01 & Las luces del laboratorio se apagan y se encienden & 18~s & 141~M & sí \\
+C5\_01 & Quieto cerca de un minuto, a unos 1,5~m & 66~s & 77~M & sí \\
+C5\_02 & Quieto y parpadeando, a distintas distancias & 85~s & 126~M & sí \\
+C6\_01 & Descartada: se detuvo antes de empezar & 6~s & 18~M & no \\
+C6\_02 & Descartada & 7~s & 7~M & no \\
+C6\_03 & Dos personas conversando y gesticulando & 94~s & 229~M & sí \\
+C7\_02 & Parpadeo de las luces, sin el filtro antiparpadeo & 46~s & 72~M & sí \\
+MC\_01 & Dos personas moviéndose: cruzarse, acercarse y alejarse & 47~s & 198~M & sí \\
+V\_01  & Escena vacía, para medir el ruido de fondo & 23~s & 27~M & no \\
+Calib. & Calibración de cierre con el tablero parpadeante en un iPad & 65~s & 363~M & no \\
+\bottomrule
+\end{longtable}
+}
+% Fuente: datos_propios/sesion_20261126_lab/REGISTRO_SESION.md e info_camaras.json de cada toma.

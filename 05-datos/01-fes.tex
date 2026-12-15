@@ -1,0 +1,80 @@
+\section{Conjunto FES}
+\label{sec:fes}
+
+El entrenamiento y la evaluación principal usan el conjunto \ac{FES} (\textit{Faces in Event
+Streams}) \cite{bissarinova2024fes}, uno de los pocos conjuntos públicos de rostros grabados
+directamente con una cámara de eventos. Tiene dos partes: una de laboratorio, con una persona
+por grabación en condiciones controladas, y una \textit{wild}, grabada en escenas
+reales con varias personas que se mueven libremente. Este trabajo se centra en la parte
+\textit{wild}, que se parece más a lo que vería un robot, y usa la de laboratorio solo como
+referencia. En total, \ac{FES} reúne 689 minutos de grabación de 73 personas y más de 1,6
+millones de caras anotadas a 30~Hz, todo grabado con una cámara real (no simulado). Sus autores
+lo presentan como el primer conjunto grande y variado de rostros para cámaras de eventos. La
+mayor parte corresponde a la parte de laboratorio, con una sola persona por grabación; las
+escenas con varias personas son una fracción menor.
+
+Las dos partes de \ac{FES} se grabaron con la misma cámara, una Prophesee PPS3MVCD de
+480$\times$360 píxeles, con resolución temporal de 1~$\mu$s y un campo de visión de 70°.
+
+\subsection{Subconjunto de laboratorio}
+
+La parte de laboratorio tiene 64 participantes, con 60 grabaciones cada uno: 3.840 grabaciones
+de unos 10~s, que suman 640 minutos y cerca de 1,14 millones de caras anotadas. Cada grabación
+muestra a una sola persona en interiores, con luz intensa o tenue, a 50, 150 o 400~cm de la
+cámara, que puede estar fija o en movimiento. Las personas mueven la cabeza a los lados,
+arriba y abajo o en círculos, cuentan en voz alta o caminan en zigzag, hacia la cámara o de
+lado. En \ac{FES} esta parte se divide por participante, de modo que una persona aparece en un
+solo conjunto. Al tener una persona por escena y caras más grandes (mediana de unos 46
+píxeles), es mucho más fácil que la parte \textit{wild}: los modelos de referencia de \ac{FES}
+llegan a 0,94--0,98 de mAP50 en ella.
+% Fuente: Bissarinova et al. 2024, sección 3.2 y tabla 2. En wild participan 18 personas en total.
+
+\subsection{Subconjunto \textit{wild}}
+
+La parte \textit{wild} reúne 49 grabaciones de unos 65~s cada una (cerca de 49 minutos en total) en nueve escenas,
+cada una con un grupo de 10 a 12 personas que se mueven libremente frente a la cámara. Las anotaciones vienen a 30~Hz e incluyen, para cada rostro, una caja y
+cinco puntos faciales; en total son 498.298 cajas. En este trabajo solo se usan las cajas.
+
+Una característica de este subconjunto pesa mucho en los resultados: las caras son pequeñas.
+La mediana del lado menor de las cajas es de 17,6 píxeles (percentil 25: 14,5~px; percentil
+75: 23,2~px), es decir, la mitad de los rostros mide menos de 18 píxeles. En la parte de
+laboratorio la mediana es de unos 46 píxeles. Con tan pocos píxeles, un rostro en eventos se
+reduce a un puñado de bordes, y el detector debe apoyarse en el contexto y en el movimiento
+a lo largo del tiempo.
+La figura~\ref{fig:fes-wild} muestra un cuadro de la escena de prueba con sus caras anotadas
+y la distribución de tamaños en esa escena, cuyas caras son algo más grandes que el promedio
+del subconjunto (mediana de 22,4 píxeles).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{img/03/fes_wild_ejemplo.pdf}
+  \caption{Izquierda: un cuadro de eventos de 50~ms de la escena 09 de \ac{FES}
+  \textit{wild}, con las cajas de las 10 caras anotadas. Derecha: distribución del lado menor
+  de las 75.723 cajas de esa escena.}
+  \label{fig:fes-wild}
+\end{figure}
+% Generada con img/scripts/fig_fes_wild.py (entorno TT1), archivo 09_2.
+
+\subsection{Partición}
+
+Para evitar que el modelo vea en la prueba las mismas escenas que en el entrenamiento, la
+partición se hizo por escena y no por cuadro: las escenas 01 a 07 forman el entrenamiento,
+la escena 08 la validación y la escena 09 la prueba. La prueba \textit{wild} tiene 76.300
+caras. De la parte de laboratorio se usan seis sesiones de grabación: cuatro para
+entrenar, una para validar y una como prueba adicional, con 17.764 caras. Todos los modelos de
+la tabla~\ref{tab:fes} se entrenaron con esta partición y se evaluaron con el mismo programa.
+% Sesiones lab: train 20211019_2, 20211008_1, 20211113_0, 20211125_0 (240 grab.); val
+% 20211029_1 (60); test 20211005_0 (60). Wild: train 01-07 (39 grab.), val 08 (5), test 09 (5).
+
+\subsection{Lectura de los datos}
+
+Los eventos de \ac{FES} vienen en el formato crudo EVT~2.0 de Prophesee. Para no depender de
+herramientas propietarias se escribió un decodificador propio que entrega, para cada evento,
+sus coordenadas, su marca de tiempo y su polaridad. Al alinear las anotaciones con los
+eventos apareció un desajuste: la configuración original de \ac{RVT} agrupa los eventos en
+ventanas de 50~ms, mientras que las anotaciones vienen cada 33,3~ms, por lo que solo una de
+cada tres anotaciones caía sobre una ventana. Se corrigió fijando el paso de la
+representación en 33,3~ms, de modo que cada anotación tiene su propio paso.
+
+% Fuentes: CONTEXTO_TRASPASO.md, fes_rvt/DECISIONES_ENTRENAMIENTO.md (sección 2),
+% DatasetWild/eventos_raw.py.

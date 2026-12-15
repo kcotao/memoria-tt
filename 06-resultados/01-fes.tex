@@ -1,0 +1,140 @@
+\section{Resultados en FES}
+\label{sec:res-fes}
+
+\begin{table}[htbp]
+\centering
+\caption{AP COCO en el test de FES (mismo evaluador y mismos datos de entrenamiento).}
+\label{tab:fes}
+\begin{tabular}{lccc}
+\toprule
+Modelo & Corridas & AP wild & AP lab \\
+\midrule
+RVT-Tiny (ajustado, histograma) & 1 & 0,515 & 0,713 \\
+Red simple sin memoria (3c)     & 2 & 0,454 & 0,687 \\
+Red simple + LSTM (6b)          & 2 & 0,582 & 0,666 \\
+Red simple + DPLSTM (6c)        & 2 & 0,592 & 0,727 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% Corridas individuales (wild / lab), test: wild escena 09 (76.300 caras), lab una sesión (17.764):
+%   3c: 0,453/0,686 y 0,455/0,687  -> muy estable
+%   6b: 0,608/0,734 y 0,556/0,598  -> el lab varía mucho entre corridas
+%   6c: 0,581/0,733 y 0,602/0,721
+%   RVT run 27: 0,515/0,713 (una corrida)
+% Carpetas (otro PC): D:\Titulo 2\TrabajoTitulo-detector-caras\red_resnet18_fpn*/runs/...
+% Lectura: la memoria suma ~+0,13 en wild sobre 3c (muy por encima del ruido entre
+% corridas); 6b vs 6c no se distinguen (diferencia 0,01, dispersión de 6b 0,05).
+% Ejemplo cualitativo: cuadro con 10 personas, sin memoria 2 detectadas, con memoria 10.
+% Ablaciones: LADS vs histograma, resolución, frecuencia de etiquetas, sin LSTM (runs 16-18).
+
+La memoria es lo que más pesa en la parte \textit{wild}: agregarla a la red simple sube el AP
+de 0,454 a 0,582 con la \ac{LSTM} y a 0,592 con la DPLSTM, una ganancia de unos 0,13, muy por
+encima de la diferencia entre dos entrenamientos de la misma red (0,002 en 3c y hasta 0,05 en
+6b). Con memoria, la red simple supera a \ac{RVT} (0,515), pese a no usar atención ni
+preentrenamiento. Entre la \ac{LSTM} y la DPLSTM, en cambio, no hay una diferencia clara: se
+separan por 0,01, menos que la variación entre corridas. En la parte de laboratorio, con una
+persona grande y casi siempre en movimiento, la memoria importa mucho menos y todos los
+modelos quedan entre 0,67 y 0,73.
+
+La figura~\ref{fig:ej10} muestra por qué. En la escena de prueba, varias personas se quedan
+quietas por momentos y dejan de generar eventos. La red sin memoria solo ve lo que se mueve
+en el cuadro actual y encuentra dos de las diez caras; la red con memoria las recuerda de
+cuando se movían y encuentra las diez.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{img/05/ej10_sin_memoria.png}
+    \caption{Sin memoria (3c): 2 de 10 caras}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\textwidth]{img/05/ej10_con_memoria.png}
+    \caption{Con memoria (6b): 10 de 10 caras}
+  \end{subfigure}
+  \caption{Un mismo cuadro de la escena 09 de \ac{FES} \textit{wild}, con diez personas. En
+  verde, las caras anotadas que el modelo no detecta; en naranjo, las detecciones correctas.}
+  \label{fig:ej10}
+\end{figure}
+
+\subsection{Ablaciones con RVT}
+\label{sec:ablaciones}
+
+Durante el ajuste de \ac{RVT} se hicieron 27 corridas que permiten aislar el efecto de cada
+decisión. Salvo que se indique otra cosa, todas usan \ac{RVT}-\textit{tiny} partiendo de los
+pesos de Gen1, se entrenan solo con la parte \textit{wild} durante unos 22.000 pasos y se
+evalúan con el evaluador de \ac{RVT} sobre la escena 09. Estos números no se comparan con
+los de la tabla~\ref{tab:fes}, que usan otra partición y otro evaluador; sirven para comparar
+corridas entre sí.
+
+\paragraph{Resolución.} Es el factor que más pesa. Con \ac{LADS} y etiquetas a 10~Hz, pasar de
+media resolución (192$\times$256) a la completa (384$\times$480) sube el AP de 0,158 a 0,379,
+2,4 veces, y el AP75 7,2 veces. A media resolución el modelo encuentra caras (AP50 de 0,46),
+pero las ubica muy mal, porque la mitad de las caras quedaría con menos de 9~píxeles de lado.
+
+\paragraph{Representación y preentrenamiento.} La tabla~\ref{tab:abl-repr} compara el
+histograma con dos variantes de \ac{LADS}, a 30~Hz y resolución completa. Con la primera capa
+transferida de Gen1, el histograma gana con claridad (0,540 frente a 0,464 y 0,492). Pero esa
+capa se entrenó con histogramas, así que \ac{LADS} parte en desventaja. Al iniciar la primera
+capa al azar en los tres casos, el AP50 empata (0,72 a 0,74): las tres representaciones
+encuentran las caras igual de bien. La diferencia que se mantiene está en el AP75, donde el
+histograma supera a \ac{LADS} en un 29 a 32~\%: ubica mejor las cajas. Parte de la ventaja
+del histograma venía, entonces, del preentrenamiento, y otra parte es real. Duplicar los
+intervalos del histograma, de 10 a 20, empeora el resultado (AP de 0,347).
+
+\begin{table}[htbp]
+\centering
+\caption{Histograma frente a \ac{LADS} con \ac{RVT} (prueba \textit{wild}, evaluador de
+\ac{RVT}). AP / AP50 / AP75.}
+\label{tab:abl-repr}
+\begin{tabular}{lcc}
+\toprule
+Representación & Primera capa de Gen1 & Primera capa al azar \\
+\midrule
+Histograma (20 canales) & 0,540 / 0,862 / 0,627 & 0,464 / 0,736 / 0,550 \\
+\ac{LADS} \textit{er}   & 0,464 / 0,782 / 0,506 & 0,410 / 0,738 / 0,416 \\
+\ac{LADS} \textit{log}  & 0,492 / 0,802 / 0,562 & 0,409 / 0,721 / 0,426 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% Corridas: 7/8 (histograma), 9/10 (er), 11/12 (log). Fuente: ENTRENAMIENTOS_GPU.md (otro PC).
+% LADS er calibrado a 50 ms (run 4): 0,428; recalibrar a 33 ms suma +8,5 %. Nbins 20: run 13.
+% LADS con polaridades separadas (run 26): 0,511 / 0,792 / 0,612; mejora AP75 y caras en
+% movimiento (0,595 -> 0,637), no las quietas (0,283 -> 0,289).
+
+\paragraph{Otras familias de detectores.} Cada detector de referencia se compara con la
+corrida de \ac{RVT} que usa su misma representación. RT-DETR, con el histograma, obtiene 0,524
+de AP (AP50 0,789, AP75 0,633), muy cerca de \ac{RVT} con el mismo histograma (0,540): un
+detector de imágenes moderno compite con \ac{RVT} aun sin memoria, aunque con aumentos de datos
+más fuertes y sin haber convergido. GR-YOLO sin memoria, con \ac{LADS} \textit{log}, obtiene
+0,273 (AP50 0,589, AP75 0,206), un 44~\% menos que \ac{RVT} con la misma representación
+(0,492). En este caso cambian tres cosas a la vez (no tiene memoria, no está preentrenado y es
+más pequeño), por lo que la caída no se puede atribuir a una sola de ellas.
+% Corridas 14 (RT-DETR, histograma 20 canales, etapa 1 de EvRT-DETR) y 15 (GR-YOLO sin GRU,
+% LADS log). Protocolo B, umbrales de cara (diagonal >= 12, lado >= 6), cada una con su propio
+% cargador de evaluación. Fuente: ENTRENAMIENTOS_GPU.md secciones 20 y 22 (otro PC).
+% RT-DETR val: 0,298 (brecha val/test x1,76 vs x1,28 en RVT). GR-YOLO F1 en 09_0: 0,678.
+
+\paragraph{Memoria.} Quitar la \ac{LSTM} de \ac{RVT} y reentrenar hace caer el AP entre un 26 y
+un 51~\%, según la representación: un 51~\% con el histograma (de 0,540 a 0,262), un 36~\%
+con \ac{LADS} \textit{log} y un 26~\% con \ac{LADS} \textit{er}. El orden coincide con cuánta
+historia guarda cada representación por sí misma: \ac{LADS} conserva un rastro del pasado en
+su decaimiento, el histograma no. Lo que cae es el recall, no la precisión: sin memoria, la
+red sigue acertando en lo que detecta (precisión de 0,98 con el histograma), pero deja de ver
+a las personas quietas (recall de 0,35). Con la partición de la tabla~\ref{tab:fes}, quitar la
+memoria baja el AP de 0,515 a 0,298 en \textit{wild} y de 0,713 a 0,620 en laboratorio. Es la
+misma conclusión de la red simple: la memoria es lo que más aporta.
+
+\paragraph{Frecuencia de las etiquetas.} Entrenar con ventanas de 33~ms y etiquetas a 30~Hz, en
+vez de 50~ms y 10~Hz, no mejora la detección: medidas sobre las mismas cajas, las dos
+versiones tienen el mismo F1 (0,811 y 0,812). Tener tres veces más etiquetas no es tener
+tres veces más información, porque dos ventanas seguidas comparten la mayor parte de sus
+eventos. La ventaja de 30~Hz es que el detector puede correr a esa frecuencia con la misma
+calidad.
+
+\paragraph{Aumentos de datos y variación entre corridas.} Dos corridas con la misma
+configuración y los aumentos originales de \ac{RVT} dan el mismo AP (0,5395 y 0,5390). Con
+aumentos más agresivos (más alejamientos y rotaciones), el promedio no mejora (0,519) y el
+resultado se vuelve inestable: dos corridas difieren en 0,05. Además, el AP de validación no
+anticipa bien el de prueba, por lo que no se usó para elegir entre configuraciones parecidas.
+% Runs 21/25 (aumentos reforzados), 7/24 (repetición). Tamaño: RVT-Small (run 5) 0,442 y con
+% ciclo x1,5 (run 6) 0,463, grupo A (10 Hz, LADS): no compensa el costo.

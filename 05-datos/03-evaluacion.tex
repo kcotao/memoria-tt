@@ -1,0 +1,67 @@
+\section{Protocolo de evaluación}
+\label{sec:evaluacion}
+
+\subsection{Métricas}
+
+Una detección se considera correcta si su caja se superpone con una caja real con una
+intersección sobre unión (\ac{IoU}) de al menos un umbral, y cada caja real puede
+emparejarse con una sola detección. Ordenando las detecciones por confianza se obtiene la
+curva de precisión y recall, y el área bajo ella es la precisión promedio (\ac{AP}). Se usan
+dos variantes:
+\begin{itemize}
+  \item \textbf{AP COCO}: el promedio del \ac{AP} para umbrales de \ac{IoU} de 0,50 a 0,95,
+    que premia además la precisión de la caja. Es la métrica principal en \ac{FES}.
+  \item \textbf{AP50}: el \ac{AP} con umbral 0,5. Se usa en los datos propios, donde las cajas
+    de referencia vienen de otra cámara y tienen algunos píxeles de error de alineación que
+    no son culpa del detector.
+\end{itemize}
+Para describir el comportamiento en un punto de operación concreto se informan también la
+precisión (P), el recall (R) y su media armónica F1, con el umbral de confianza que maximiza
+el F1 en el total.
+
+\subsection{En FES}
+
+Los modelos que se comparan en la tabla~\ref{tab:fes} (\ac{RVT} y las tres variantes de la
+red simple) se evalúan con el mismo programa sobre la misma partición: la escena 09 de
+la parte \textit{wild} (76.300 caras) y una sesión de la parte de laboratorio (17.764 caras).
+Se descartan las cajas con diagonal menor a 12~píxeles o lado menor a 6. Los umbrales
+originales del evaluador de Prophesee (30 y 10~píxeles) están pensados para autos y
+peatones; aplicados a caras eliminan más de la mitad de las anotaciones (dejan el 44,9~\%),
+mientras que los nuevos conservan el 96,2~\%. Por eso los números de este trabajo no son
+directamente comparables con los publicados con los umbrales originales. Las ablaciones de
+\ac{RVT} y los detectores de referencia GR-YOLO y RT-DETR se midieron con el evaluador original
+de \ac{RVT} y solo sobre la parte \textit{wild}, por lo que se comparan entre sí, pero no con
+la tabla~\ref{tab:fes} (anexo~\ref{anx:runs}).
+
+Entrenar dos veces la misma configuración con distinta semilla puede cambiar el \ac{AP} hasta
+en 0,05. Por eso cada variante de la red simple se entrenó dos veces y se informa la media,
+y las diferencias menores a ese margen no se consideran concluyentes.
+
+\subsection{En los datos propios}
+\label{sec:eval-propios}
+
+Los modelos se aplican sin reentrenar sobre las 17 tomas propias, llevando los eventos de la
+EVK4 (1280$\times$720) a 480$\times$270. Se evalúan de dos formas:
+\begin{itemize}
+  \item \textbf{Contra las pseudo-etiquetas de YuNet}, en los 20.464 instantes evaluables.
+    Sirve para comparar modelos de eventos entre sí en todas las tomas, con la salvedad de
+    que donde YuNet falla falta la referencia (sección~\ref{sec:etiquetado}).
+  \item \textbf{Contra las etiquetas manuales}: 1.410 cuadros clave, con 1.692 caras, en las
+    17 tomas. Es la única referencia que no depende de ninguna de las dos cámaras, así que sobre
+    ella se compara la detección con eventos con la de YuNet en la webcam, condición por
+    condición. Las cajas de YuNet se llevan a la EVK4 con la homografía de la
+    ecuación~\eqref{eq:homografia}.
+\end{itemize}
+
+Las etiquetas manuales partieron de las cajas de YuNet: de las 1.703 cajas finales, 1.429 son
+la de YuNet sin cambios, 274 se agregaron o corrigieron a mano y solo 6 cajas de YuNet se
+borraron. Esto
+favorece a YuNet en la localización, porque su caja coincide exactamente con la referencia,
+y es otra razón para usar AP50 en estos datos: con un umbral de 0,5 ese sesgo casi no pesa.
+
+\subsection{Latencia}
+
+La latencia se mide sobre una toma propia ya decodificada (C6\_03): 30 pasos de
+calentamiento y la mediana de los 300 siguientes. Se separa el tiempo de armar la
+representación y llevarla a la GPU del tiempo de la red, que incluye la memoria y el
+posprocesamiento (umbral y supresión de no máximos). El equipo es una GTX~1660.
