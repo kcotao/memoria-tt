@@ -318,7 +318,7 @@ La figura~\ref{fig:2.3} compara estas representaciones en un rostro que lleva me
 Histograma & LADS er & LADS log & LADS fft \\
 \includegraphics[width=0.22\textwidth]{fig_2_3_a.png} & \includegraphics[width=0.22\textwidth]{fig_2_3_b.png} & \includegraphics[width=0.22\textwidth]{fig_2_3_c.png} & \includegraphics[width=0.22\textwidth]{fig_2_3_d.png} \\
 \end{tabular}
-\caption[Un rostro con movimiento mínimo durante 0,5 s, representado con un histograma y con las tres variantes de LADS. Adaptada de, CC BY 4.0]{Un rostro con movimiento mínimo durante 0,5 s, representado con un histograma y con las tres variantes de LADS. Adaptada de~\cite{kielty2026lads}, CC BY 4.0.}
+\caption[Un rostro con movimiento mínimo durante 0,5 s, representado con un histograma y con las tres variantes de LADS]{Un rostro con movimiento mínimo durante 0,5 s, representado con un histograma y con las tres variantes de LADS. Adaptada de~\cite{kielty2026lads}, CC BY 4.0.}
 \label{fig:2.3}
 \end{figure}
 
@@ -548,7 +548,7 @@ FES cambió este panorama al publicar 689 minutos de eventos reales y más de 1,
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=1.00\textwidth]{fig_3_4.png}
-\caption[Ejemplos de FES. (a) y (b) Grabaciones de laboratorio, con una persona y distintos accesorios]{Ejemplos de FES. (a) y (b) Grabaciones de laboratorio, con una persona y distintos accesorios. (c) Grabación \textit{wild}, con varias personas y sus rostros anotados. Reproducida de~\cite{bissarinova2024fes}, CC BY 4.0.}
+\caption[Ejemplos de las grabaciones de laboratorio y \textit{wild} de FES]{Ejemplos de FES. (a) y (b) Grabaciones de laboratorio, con una persona y distintos accesorios. (c) Grabación \textit{wild}, con varias personas y sus rostros anotados. Reproducida de~\cite{bissarinova2024fes}, CC BY 4.0.}
 \label{fig:3.4}
 \end{figure}
 
@@ -925,7 +925,7 @@ Para comparar una detección en la webcam con una en los eventos, hay que saber 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=1.00\textwidth]{fig_5_3.jpg}
-\caption[Una de las posiciones del tablero durante la calibración, mostrado parpadeando en la pantalla de una tableta, visto por]{Una de las posiciones del tablero durante la calibración, mostrado parpadeando en la pantalla de una tableta, visto por (a) la webcam y (b) la EVK4. Los puntos de colores marcan las esquinas detectadas en cada cámara. Elaboración propia.}
+\caption[Una de las posiciones del tablero durante la calibración, visto por la webcam y por la EVK4]{Una de las posiciones del tablero durante la calibración, mostrado parpadeando en la pantalla de una tableta, visto por (a) la webcam y (b) la EVK4. Los puntos de colores marcan las esquinas detectadas en cada cámara. Elaboración propia.}
 \label{fig:5.3}
 \end{figure}
 
@@ -1252,7 +1252,7 @@ Las redes con memoria también se entrenaron agregando NEFER, cuyas personas est
 \begin{table}[htbp]
 \centering
 \footnotesize
-\caption[Efecto de agregar NEFER y el conjunto ampliado de FES. Wild y Lab]{Efecto de agregar NEFER y el conjunto ampliado de FES. Wild y Lab.: AP en la prueba de FES. Propias: resultados en las grabaciones propias, contra las etiquetas manuales. En 6b y 6c con FES se muestra el entrenamiento que se aplicó a las grabaciones propias. Elaboración propia.}
+\caption[Efecto de agregar NEFER y el conjunto ampliado de FES]{Efecto de agregar NEFER y el conjunto ampliado de FES. Wild y Lab.: AP en la prueba de FES. Propias: resultados en las grabaciones propias, contra las etiquetas manuales. En 6b y 6c con FES se muestra el entrenamiento que se aplicó a las grabaciones propias. Elaboración propia.}
 \label{tab:6.6}
 \begin{tabular}{llccccc}
 \toprule
@@ -1448,6 +1448,8 @@ La discusión parte por el aporte de la memoria. Como una cámara de eventos dej
 
 Sin embargo, la memoria solo puede conservar lo que ya observó. En la toma propia de una persona quieta durante un minuto (C5\_01), todas las redes de la tabla~\ref{tab:6.5} quedan con un AP50 de entre 0,10 y 0,13, tengan o no memoria.
 
+En el total de las grabaciones propias tampoco se observa una ventaja de la memoria: la red sin memoria obtiene un AP50 de 0,498 y la red con LSTM, 0,444, una diferencia menor que la que hay entre dos entrenamientos de esta última. Estas tomas son controladas y tienen entre una y tres personas, por lo que no representan un entorno real con grupos.
+
 \subsection{Red simple con memoria}
 
 En la parte \textit{wild} de FES, la red simple con LSTM encuentra tantos rostros como RVT, con un AP50 de 0,871 frente a 0,874. Ambas llegan a ese resultado por caminos distintos. RVT parte de pesos entrenados en un contexto complejo, como la conducción, donde ya aprendió a detectar varios objetos a la vez, por lo que solo necesita ajustarse a los rostros. Esto se nota al entrenarlo desde cero, ya que su AP baja de 0,515 a 0,259. La red simple, en cambio, aprende solo con los datos de FES, aunque con más parámetros (18,7 millones frente a 4,4). Esto sugiere que, para detectar rostros en grupos, una arquitectura convolucional con memoria puede ser suficiente, sin necesidad de atención.
@@ -1467,7 +1469,7 @@ Esto no significa que las cámaras de eventos no tengan espacio en esta tarea. L
 Los resultados respaldan la hipótesis planteada, aunque con matices: la red con memoria temporal detecta varios rostros a la vez, pero los eventos solo complementan a un detector RGB en algunos casos. Las conclusiones de este trabajo se resumen en cinco puntos:
 
 \begin{itemize}
-\item \textbf{La memoria temporal es indispensable} para detectar rostros con cámaras de eventos en entornos reales, donde es común que algunas personas se queden quietas. Incorporarla fue lo que más ayudó a detectar múltiples rostros en FES \textit{wild}. Sin embargo, no resuelve el caso de una persona quieta por muchos segundos, un punto en el que se debe seguir trabajando.
+\item \textbf{La memoria temporal es clave} para detectar rostros con cámaras de eventos en entornos reales, donde es común que algunas personas se queden quietas. Incorporarla fue lo que más ayudó a detectar múltiples rostros en FES \textit{wild}. Sin embargo, no resuelve el caso de una persona quieta por muchos segundos, un punto en el que se debe seguir trabajando.
 \item \textbf{RVT es la red con mejor relación entre rostros encontrados y cantidad de parámetros}, pero una red simple con memoria encuentra tantos rostros como ella y los ubica mejor. Entrenada con la partición de FES, la red simple también supera en \textit{wild} a la ResNet-34 de solo cajas publicada por los autores de ese conjunto.
 \item \textbf{El histograma resultó la mejor representación para detectar rostros con una red que ya tiene memoria.} Frente a LADS, ubica mejor los rostros y se calcula entre 5 y 6 veces más rápido. LADS solo fue mejor cuando la red no tenía memoria. En cuanto al filtro de ruido, no constituye una mejora real frente a no usarlo.
 \item \textbf{Los eventos sirven para detectar rostros y pueden complementar a un detector RGB} pequeño como YuNet, sobre todo a contraluz. Con detectores más robustos, como los YOLO, no hay una mejora real, en parte porque la detección de rostros con eventos aún está en una etapa temprana, mientras que con cámaras convencionales lleva años de ventaja.
