@@ -78,6 +78,8 @@
 \chapter*{Resumen}
 \addcontentsline{toc}{chapter}{Resumen}
 
+La detección de rostros es el primer paso de muchas aplicaciones, desde la seguridad hasta la robótica, y en varias de ellas hay más de una persona a la vez. Con cámaras convencionales funciona muy bien en condiciones favorables, pero la imagen pierde detalle cuando la iluminación es difícil o el movimiento es rápido.
+
 Las cámaras de eventos registran solo los cambios de brillo de la escena, lo que las hace atractivas en condiciones difíciles para una cámara convencional, como el contraluz o entornos muy dinámicos. Sin embargo, todavía no existe un detector estándar de múltiples rostros con eventos para escenas realistas. Esta memoria desarrolla uno y lo compara con detectores RGB convencionales y con detectores del estado del arte en eventos. Para ello se siguieron dos caminos: adaptar a rostros RVT, una red diseñada para detectar otros objetos con eventos, y entrenar desde cero una red más simple, basada en ResNet-18, con y sin memoria temporal. Las redes se entrenaron con el conjunto FES y se probaron también en grabaciones propias, hechas con una cámara de eventos y una webcam.
 
 El detector propuesto encuentra rostros en escenas con varias personas. La memoria temporal fue lo que más aportó: en la parte de FES con grupos, el AP sube de 0,454 a 0,582 al agregar una LSTM. Además, entrenada con la partición de FES, la red supera al modelo ResNet-34 de solo cajas publicado por sus autores, con un mAP50 de 0,726 frente a 0,481. En las grabaciones propias, los resultados son modestos frente a los detectores RGB: la red encuentra el 59~\% de los rostros, mientras que YuNet encuentra hasta el 84~\% y los YOLO, más del 90~\%. Aun así, a contraluz, combinarla con YuNet mejora la detección.
@@ -88,6 +90,10 @@ En conclusión, los resultados respaldan la hipótesis de que un detector basado
 \addcontentsline{toc}{chapter}{Agradecimientos}
 
 (Por escribir.)
+
+\section*{Nota sobre el uso de IA}
+
+En este trabajo se usó inteligencia artificial (Claude, de Anthropic) como apoyo para programar, realizar los experimentos y mejorar la redacción de la memoria.
 
 \tableofcontents
 \listoffigures
@@ -101,15 +107,15 @@ En conclusión, los resultados respaldan la hipótesis de que un detector basado
 
 \section{Motivación}
 
-La detección de rostros es una de las tareas clásicas de la visión por computador, y su relevancia radica en la gran cantidad de aplicaciones y tareas que dependen de ella. Por ejemplo, en la vida diaria, las cámaras la utilizan para ajustar el enfoque y la exposición, y los teléfonos, como paso previo al desbloqueo facial~\cite{sony2017facedetection,apple2026faceid}. En seguridad, permite que una cámara advierta la presencia de personas. En robótica, es fundamental para que un robot interactúe de forma natural con quienes lo rodean: saber si hay alguien al frente, hacia dónde mirar y cómo moverse al acompañar a una persona~\cite{bugueno2025following}. En vehículos, puede ayudar a advertir la presencia de peatones y a observar el estado del conductor~\cite{ryan2021grYolo}. También sirve de base para interfaces adaptadas a personas con dificultades motoras o de comunicación~\cite{varona2008handsfree}.
+La detección de rostros es una de las tareas clásicas de la visión por computador, y su relevancia radica en la gran cantidad de aplicaciones y tareas que dependen de ella. Por ejemplo, en la vida diaria, las cámaras la utilizan para ajustar el enfoque o la exposición, y los teléfonos, como paso previo al desbloqueo facial~\cite{sony2017facedetection,apple2026faceid}. En seguridad, permite que una cámara advierta la presencia de personas. En robótica, es fundamental para que un robot interactúe de forma natural con quienes lo rodean: saber si hay alguien al frente, hacia dónde mirar y cómo moverse al acompañar a una persona~\cite{bugueno2025following}. En vehículos, puede ayudar a advertir la presencia de peatones y a observar el estado del conductor~\cite{ryan2021grYolo}. También sirve de base para interfaces adaptadas a personas con dificultades motoras o de comunicación~\cite{varona2008handsfree}.
 
 Además, la detección de rostros es el primer paso de muchas otras tareas: antes de reconocer una emoción, estimar la dirección de la mirada, detectar signos de cansancio o identificar a una persona, el sistema debe saber dónde está su rostro, ya que si esta etapa falla, también fallan las que dependen de ella~\cite{yang2016wider}. Cabe precisar que detectar no es lo mismo que reconocer: la detección indica si hay rostros y dónde están, mientras que el reconocimiento determina a quién pertenecen. Para efectos de esta memoria, se aborda únicamente la detección de rostros.
 
 En muchas de estas aplicaciones hay más de una persona a la vez. En una sala, en la calle o frente a un robot suele haber varias, a distintas distancias, que se tapan entre ellas y se mueven de forma distinta. Un robot que acompaña a un grupo necesita saber a quiénes tiene alrededor, y en un vehículo puede ser necesario observar a todos sus ocupantes. Si el sistema encuentra solo un rostro, el resto de las personas queda fuera. Por eso, un detector útil en el mundo real debe ser capaz de encontrar múltiples rostros de manera simultánea.
 
-La detección de rostros con cámaras RGB convencionales puede considerarse un problema prácticamente resuelto en condiciones favorables. Existen múltiples detectores con muy buenos resultados, como YuNet~\cite{wu2023yunet} o las versiones de YOLO entrenadas para rostros~\cite{qi2021yolo5face}, capaces de encontrar muchos rostros en una misma imagen. Sin embargo, estos detectores tienen limitaciones difíciles de superar, ya que provienen de la forma en que una cámara tradicional captura la información: cuando la iluminación es difícil o el movimiento es rápido, la imagen puede perder detalle o aparecer borrosa, y el detector no puede recuperar lo que la cámara no registró.
+Es correcto decir que la detección de rostros con cámaras RGB convencionales puede considerarse un problema prácticamente resuelto en condiciones favorables. Existen múltiples detectores con muy buenos resultados, como YuNet~\cite{wu2023yunet} o las versiones de YOLO entrenadas para rostros~\cite{qi2021yolo5face}, capaces de encontrar muchos rostros en una misma imagen. Sin embargo, estos detectores tienen limitaciones difíciles de superar, ya que provienen de la forma en que una cámara tradicional captura la información: cuando la iluminación es difícil o el movimiento es rápido, la imagen puede perder detalle o aparecer borrosa, y el detector no puede recuperar lo que la cámara no registró.
 
-En estos escenarios, las cámaras de eventos pueden ser una buena alternativa, ya que en lugar de capturar imágenes completas a intervalos fijos, cada píxel registra de forma independiente los cambios de iluminación que percibe~\cite{gallego2022survey}. La fortaleza de las cámaras de eventos radica en que las condiciones extremas de luz y el desenfoque por movimiento las limitan mucho menos que a una cámara RGB. La figura~\ref{fig:1.1} muestra un ejemplo: con una luz intensa de fondo, los rostros quedan en sombra en la imagen RGB, mientras que en los eventos se siguen distinguiendo sus contornos y parte de sus rasgos.
+En estos escenarios, las cámaras de eventos surgen como una alternativa, ya que en lugar de capturar imágenes completas a intervalos fijos, cada píxel registra de forma independiente los cambios de iluminación que percibe~\cite{gallego2022survey}. La fortaleza de las cámaras de eventos radica en que las condiciones extremas de luz y el desenfoque por movimiento las limitan mucho menos que a una cámara RGB. La figura~\ref{fig:1.1} muestra un ejemplo: con una luz intensa de fondo, los rostros quedan en sombra en la imagen RGB, mientras que en los eventos se siguen distinguiendo sus contornos y parte de sus rasgos.
 
 \begin{figure}[htbp]
 \centering
@@ -118,9 +124,9 @@ En estos escenarios, las cámaras de eventos pueden ser una buena alternativa, y
 \label{fig:1.1}
 \end{figure}
 
-Si bien las cámaras de eventos ofrecen estas ventajas, la detección de rostros con ellas aún se encuentra en una etapa temprana. Los trabajos existentes son pocos y casi todos se han entrenado y evaluado con una sola persona frente a la cámara~\cite{ryan2021grYolo,iddrisu2024eval,caccavella2023speck,kielty2026lads}. Cuando se han probado con grupos, el resultado es muy distinto: los modelos de referencia de FES~\cite{bissarinova2024fes}, el único conjunto público grande de rostros con eventos reales, funcionan muy bien con una persona, pero su desempeño disminuye considerablemente cuando hay varias personas. Detectar bien un rostro, por lo tanto, no garantiza detectar bien muchos.
+Si bien las cámaras de eventos ofrecen estas ventajas, la detección de rostros con ellas aún se encuentra en una etapa temprana. Los trabajos existentes son pocos y casi todos se han entrenado y evaluado con una sola persona frente a la cámara~\cite{ryan2021grYolo,iddrisu2024eval,caccavella2023speck,kielty2026lads}. Cuando se han probado con grupos, el resultado es muy distinto: los modelos de referencia de FES~\cite{bissarinova2024fes}, el único conjunto público grande de rostros con eventos reales, funcionan muy bien con una persona, pero su desempeño disminuye cuando hay varias personas. Detectar bien un rostro, por lo tanto, no garantiza detectar bien muchos.
 
-En la literatura revisada no se encontró un detector de rostros con eventos, basado en aprendizaje, cuyo objetivo principal sea detectar varios rostros a la vez. Los trabajos más cercanos cubren solo una parte del problema. Los modelos de FES se evalúan también con grupos, pero no se desarrollaron específicamente para ese caso, y es justamente ahí donde su desempeño más cae. El método de Lenz et al.~\cite{lenz2020blink}, en cambio, sí está pensado para varios rostros, pero los encuentra a partir del parpadeo y sin aprendizaje.
+En la literatura revisada no se encontró un detector de rostros con eventos, basado en aprendizaje, cuyo objetivo principal sea detectar varios rostros a la vez. Los trabajos más cercanos cubren solo una parte del problema. Los modelos de FES se evalúan también con grupos, pero no se desarrollaron específicamente para ese caso, y es justamente ahí donde su desempeño más cae. El método de Lenz et al.~\cite{lenz2020blink}, en cambio, sí está pensado para varios rostros, pero los encuentra a partir del parpadeo, sin el uso de redes neuronales y con resultados todavía limitados: con tres personas detecta solo el 36,8~\% de los parpadeos.
 
 A partir de esta brecha surge la propuesta de esta memoria: desarrollar un detector de múltiples rostros basado en eventos y estudiar en qué condiciones puede complementar a los detectores clásicos basados en cámaras RGB.
 
@@ -137,35 +143,37 @@ Las cámaras de eventos nacen del cruce entre la ingeniería neuromórfica y la 
 
 Cada píxel solo genera información cuando detecta un cambio en la intensidad lumínica (un evento), generando un flujo de datos definido por la tupla: $e_i = (x_i, y_i, t_i, p_i)$, donde $x_i$ e $y_i$ indican la posición del píxel, $t_i$ el instante en que ocurrió, con precisión de microsegundos, y $p_i$ la polaridad, es decir, si la luz aumentó o disminuyó~\cite{gallego2022survey}.
 
-Esta forma de registrar los datos tiene varias ventajas. La resolución temporal es muy superior a la de una cámara convencional, lo que reduce el desenfoque por movimiento. El rango dinámico también es mayor, ya que cada píxel responde a cambios relativos de luz y no a su valor absoluto, por lo que puede funcionar en escenas con zonas muy claras y muy oscuras a la vez~\cite{gallego2022survey}. Además, solo se registran las zonas donde algo cambia, lo que evita guardar información repetida. Sin embargo, esta misma característica genera nuevas dificultades, que se describen en la siguiente sección.
+Esta forma de registrar los datos tiene varias ventajas. La resolución temporal es muy superior a la de una cámara convencional, lo que reduce el desenfoque por movimiento. El rango dinámico también es mayor, ya que cada píxel responde a cambios relativos de luz y no a su valor absoluto, por lo que puede funcionar en escenas con zonas muy claras y muy oscuras a la vez~\cite{gallego2022survey}. Además, solo se registran las zonas donde algo cambia, lo que evita guardar información repetida. Sin embargo, esta misma característica es la que genera nuevas dificultades, que se describen en la siguiente sección.
 
 \section{Descripción del problema}
 
-El problema que aborda esta memoria es detectar, en cada instante, todos los rostros presentes en una escena registrada por una cámara de eventos, sin saber de antemano cuántos hay ni dónde están. Una primera dificultad es la variedad con que puede aparecer un rostro: de frente, de perfil o inclinado, con lentes, mascarilla o barba, o parcialmente cubierto por una mano, un objeto u otra persona. También cambia según el contexto, ya que las personas pueden estar conversando, caminando, corriendo o conduciendo. Cuando hay varias a la vez, estas dificultades se combinan: en una misma escena aparecen rostros de distintos tamaños, en distintas poses y que se tapan entre sí.
+El problema que aborda esta memoria es detectar, en cada instante, todos los rostros presentes en una escena registrada por una cámara de eventos, sin saber de antemano cuántos hay ni dónde están. Resolverlo presenta varias dificultades, que se describen a continuación.
+
+La primera es la variedad con que puede aparecer un rostro: de frente, de perfil o inclinado, con lentes, mascarilla o barba, o parcialmente cubierto por una mano, un objeto u otra persona. También cambia según el contexto, ya que las personas pueden estar conversando, caminando, corriendo o conduciendo. Cuando hay varias a la vez, estas dificultades se combinan: en una misma escena aparecen rostros de distintos tamaños, en distintas poses y que se tapan entre sí.
 
 Una segunda dificultad es cómo representar los datos. Una cámara de eventos no entrega imágenes, sino un flujo continuo de eventos, y la mayoría de las redes neuronales no puede recibirlo directamente. Existen distintas formas de tratar los flujos de eventos. Una es convertirlos en representaciones densas, similares a una imagen: histogramas que cuentan los eventos de cada píxel~\cite{maqueda2018steering}, superficies de tiempo que guardan cuándo ocurrió el último evento~\cite{lagorce2017hots}, superficies que decaen con el tiempo~\cite{kielty2026lads} o grillas de vóxeles que dividen la ventana en varios intervalos~\cite{zhu2019unsupervised}. También hay representaciones aprendidas por la propia red~\cite{gehrig2019est} y métodos que reconstruyen una imagen en escala de grises a partir de los eventos~\cite{rebecq2019e2vid}. Otra opción es conservar los eventos como puntos individuales, en forma de nubes de puntos~\cite{wang2019clouds} o grafos~\cite{schaefer2022aegnn}, o procesarlos directamente a medida que llegan, como hacen las redes neuronales de impulsos (\textit{spiking neural networks})~\cite{caccavella2023speck}. Cada alternativa conserva una parte distinta de la información y condiciona el tipo de red que se puede utilizar.
 
 Incluso con una representación tradicional, basada en cuadros, hay que decidir cuánto tiempo de eventos se agrupa en cada uno. Una ventana de 33 ms, equivalente a la duración de un cuadro en un video de 30 cuadros por segundo, reúne muchos eventos, pero si la persona se mueve rápido, su rostro aparece borroso, de forma similar a una fotografía con mucho tiempo de exposición. Una ventana de 5 ms permite seguir movimientos más rápidos, como un parpadeo, pero puede contener muy pocos eventos para distinguir un rostro. También se debe definir qué valor toma cada píxel de la imagen, ya que un evento no entrega un color ni un nivel de brillo, sino que solo indica que la luz aumentó o disminuyó en ese punto. Se puede registrar, por ejemplo, si hubo eventos o no, cuántos hubo, o contar por separado los aumentos y las disminuciones.
 
-Estas decisiones determinan además cuántos datos hay que almacenar y procesar. En su formato original, el tamaño de una grabación de eventos depende de lo que ocurre en la escena, ya que mientras más movimiento hay, más datos registra la cámara: en las grabaciones propias de esta memoria, un minuto ocupa desde unos 100 MB, con las luces apagadas, hasta 1,4 GB, cuando hay mucho movimiento o cambios de iluminación. En solo 33 ms, la cámara puede registrar unos 24 mil eventos si la persona está quieta y cerca de 700 mil si se mueve rápido.
+Estas decisiones determinan además cuántos datos hay que almacenar y procesar. En su formato original, el tamaño de una grabación de eventos depende de lo que ocurre en la escena, ya que mientras más movimiento hay, más datos registra la cámara: en las grabaciones propias de esta memoria, un minuto de grabación ocupa desde unos 100 MB, con las luces apagadas, hasta 1,4 GB, cuando hay mucho movimiento o cambios de iluminación. En solo 33 ms, la cámara puede registrar unos 24 mil eventos si la persona está quieta y cerca de 700 mil si se mueve rápido.
 
-Una representación basada en cuadros, en cambio, ocupa lo mismo sin importar cuántos eventos haya, y su tamaño depende de la resolución, los canales y la ventana elegida. En una representación de eventos con cuadros de 1280$\times$720 píxeles, dos canales (uno por polaridad), un byte por valor y sin compresión, un minuto ocupa alrededor de 3,4 GB con ventanas de 33 ms y 22 GB con ventanas de 5 ms. Una ventana más corta, por lo tanto, multiplica la cantidad de datos que el sistema debe procesar, lo cual puede dificultar el procesamiento en tiempo real. No existe una única forma correcta de representar los eventos: son múltiples decisiones, y cada una influye en el resultado.
+Una representación basada en cuadros, en cambio, ocupa lo mismo sin importar cuántos eventos haya, y su tamaño depende de la resolución, los canales y la ventana elegida. En una representación de eventos con cuadros de 1280$\times$720 píxeles, dos canales (uno por polaridad), un byte por valor y sin compresión, un minuto ocupa alrededor de 3,4 GB con ventanas de 33 ms y 22 GB con ventanas de 5 ms. Una ventana más corta multiplica la cantidad de datos que el sistema debe procesar, lo cual puede dificultar el procesamiento en tiempo real.
 
 Otra dificultad, propia de las cámaras de eventos, aparece cuando las personas se quedan quietas. Como se mencionó anteriormente, cada píxel solo registra cambios de iluminación, por lo que un rostro que no se mueve prácticamente deja de generar eventos y desaparece de los datos, aunque la persona siga frente a la cámara. Esto no ocurre con una cámara RGB, que captura todos los píxeles en cada cuadro, haya o no movimiento. En un grupo la situación es más compleja, ya que algunas personas se mueven mientras otras permanecen quietas, y un detector que solo observa el instante actual puede encontrar a las primeras y perder a las segundas. Se trata de una limitación conocida de estas cámaras y difícil de resolver, que hace necesario incorporar algún mecanismo para conservar la información de los instantes anteriores~\cite{perot2020learning}.
 
 A lo anterior se suma el ruido. No todos los eventos provienen de una persona que se mueve: el propio sensor genera eventos aunque nada cambie en la escena, sobre todo con poca luz~\cite{rios2023denoising}, y también los producen el parpadeo de las luces artificiales y los objetos que se mueven en el fondo, como las hojas de un árbol. En las grabaciones propias, una escena vacía registra unos 35 mil eventos en 33 ms, en gran parte por el parpadeo de las luces, más que los 24 mil de una persona quieta en otra grabación. Por eso, cuando un rostro genera pocos eventos, puede resultar difícil distinguirlo del ruido. Filtrar el ruido tampoco es sencillo, ya que un filtro muy estricto puede eliminar también los pocos eventos que pertenecen al rostro.
 
-Otra dificultad, más ligada a la novedad de las cámaras de eventos que al problema en sí, es la escasez de datos para entrenar. Mientras que para imágenes existen conjuntos con una enorme cantidad de rostros anotados~\cite{yang2016wider}, en distintos contextos y en situaciones específicas, para eventos hay muy pocos, sobre todo con varias personas en escena. En la revisión realizada para esta memoria, el único conjunto público de tamaño considerable que se encontró con eventos reales, grupos de personas y rostros anotados fue FES~\cite{bissarinova2024fes}. Sin embargo, las escenas con grupos son una parte pequeña del total: 49 de sus 689 minutos. Además, no incluye el video RGB de las grabaciones, lo que dificulta saber qué ocurre en cada escena y revisar las anotaciones. Una alternativa que puede parecer atractiva es convertir videos convencionales en eventos mediante simulación~\cite{rebecq2018esim,hu2021v2e}, pero los eventos simulados no reproducen por completo el ruido ni el comportamiento de un sensor real, por lo que esta opción se descartó.
+Otra dificultad es la escasez de datos para entrenar, ya que la detección de rostros con cámaras de eventos es un área reciente, aunque en crecimiento. Mientras que para imágenes existen conjuntos con una enorme cantidad de rostros anotados~\cite{yang2016wider}, en distintos contextos y en situaciones específicas, para eventos hay muy pocos, sobre todo con varias personas en escena. En la revisión realizada para esta memoria, el único conjunto público de tamaño considerable que se encontró con eventos reales, grupos de personas y rostros anotados fue FES~\cite{bissarinova2024fes}. Sin embargo, las escenas con grupos son una parte pequeña del total: 49 de sus 689 minutos. Tampoco incluye el video RGB de las grabaciones, lo que dificulta saber qué ocurre en cada escena y revisar las anotaciones. Una alternativa que puede parecer atractiva es convertir videos convencionales en eventos mediante simulación~\cite{rebecq2018esim,hu2021v2e}, pero los eventos simulados no reproducen por completo el ruido ni el comportamiento de un sensor real, por lo que esta opción se descartó.
 
-La última dificultad fue aplicar las redes entrenadas a las grabaciones propias, ya que estas se hicieron con una cámara de eventos distinta a la de FES, con mayor resolución y otro campo de visión. Debido a esto, un mismo rostro ocupa muchos más píxeles que los que la red vio durante el entrenamiento, por lo que fue necesario redimensionar el flujo de eventos para que pudiera detectarlo correctamente. Que una red funcione bien con una cámara, por lo tanto, no garantiza que funcione igual con otra.
+Por último, un rostro no se ve igual en todas las cámaras de eventos. Las grabaciones propias se hicieron con otro modelo, de mayor resolución que el usado en FES, por lo que los rostros aparecen mucho más grandes que los que la red vio durante el entrenamiento. Por eso, fue necesario reducir la resolución de los eventos antes de aplicar las redes.
 
-En resumen, el problema consiste en detectar múltiples rostros a partir de datos que no son imágenes, que desaparecen cuando las personas se quedan quietas, que contienen ruido y de los que existen pocos ejemplos para entrenar. Esta memoria no busca identificar a las personas ni reemplazar a las cámaras RGB, sino presentar un modelo capaz de detectar múltiples rostros a partir de flujos de eventos y estudiar hasta qué punto logra hacerlo y en qué casos resulta útil como complemento.
+En resumen, el problema consiste en detectar múltiples rostros a partir de datos que no son imágenes, que desaparecen cuando las personas se quedan quietas, que contienen ruido y de los que existen pocos ejemplos para entrenar. Esta memoria no busca identificar a las personas ni reemplazar a las cámaras RGB, sino presentar un modelo capaz de detectar múltiples rostros a partir de flujos de eventos y estudiar hasta qué punto logra hacerlo y en qué casos resulta útil como complemento de los detectores RGB.
 
 \section{Descripción general}
 
 Para abordar este problema, en esta memoria se desarrolla un detector que recibe los datos de una cámara de eventos y entrega la posición de todos los rostros presentes en la escena. Los eventos se agrupan en ventanas de tiempo cortas y se convierten en una representación similar a una imagen (histogramas), que la red puede procesar.
 
-El desarrollo fue gradual. Primero se entrenaron redes simples con fotografías RGB, para abordar la detección de rostros en un contexto conocido. Luego se entrenó una red desde cero con eventos y, finalmente, se le incorporó memoria temporal, para que pudiera conservar información de las personas que dejan de moverse. Las versiones con y sin memoria comparten el resto del diseño, lo que permite medir cuánto aporta este componente. Como referencia se utilizó RVT~\cite{gehrig2023rvt}, una red existente para detectar objetos con eventos, que se ajustó a rostros.
+El desarrollo fue gradual. Primero se entrenaron redes simples con fotografías RGB, para abordar la detección de rostros en un contexto conocido (anexo~\ref{cap:A}). Luego se entrenó una red desde cero con eventos y, finalmente, se le incorporó memoria temporal, para que pudiera conservar información de las personas que dejan de moverse. Las versiones con y sin memoria comparten el resto del diseño, lo que permite medir cuánto aporta este componente. Como referencia se utilizó RVT~\cite{gehrig2023rvt}, una red existente para detectar objetos automotrices con eventos, que se ajustó a rostros.
 
 Para entrenar las redes se utilizaron dos conjuntos de datos existentes: FES~\cite{bissarinova2024fes}, como conjunto principal, y NEFER~\cite{berlincioni2023nefer}, en una variante adicional. Además, se realizaron grabaciones propias con una cámara de eventos y una webcam al mismo tiempo, en distintas condiciones de iluminación, movimiento y cantidad de personas. Estas grabaciones se usaron solo para evaluar y, como ambas cámaras registran la misma escena, permiten comparar el detector propuesto con detectores RGB tradicionales, como YuNet y YOLO, y estudiar en qué casos se podrían complementar.
 
@@ -241,11 +249,11 @@ donde $L$ es el logaritmo de la intensidad, $\Delta t_{i}$ es el tiempo transcur
 \label{fig:2.1}
 \end{figure}
 
-En una escena real, los eventos aparecen sobre todo en los bordes que se mueven, ya que un borde que cruza un píxel cambia su brillo. Por ejemplo, una persona que gira la cabeza genera eventos en el contorno del rostro, el pelo, los ojos y la boca, mientras que el fondo quieto casi no genera nada.
+En una escena real, los eventos aparecen sobre todo en los contornos que se mueven, ya que un contorno que cruza un píxel cambia su brillo. Por ejemplo, una persona que gira la cabeza genera eventos en el contorno del rostro, el pelo, los ojos y la boca, mientras que el fondo quieto casi no genera nada.
 
 \subsection{Parámetros del sensor}
 
-El comportamiento del sensor se puede ajustar mediante parámetros llamados \textit{biases}, que controlan, entre otras cosas, el umbral de contraste. Un umbral más bajo hace al sensor más sensible, por lo que registra cambios de luz más pequeños, pero también aumenta el ruido~\cite{gallego2022survey}. Algunas cámaras, como la EVK4, incluyen además un filtro antiparpadeo (AFK), que elimina los eventos que se repiten dentro de una banda de frecuencias, como los que producen las luces artificiales al parpadear~\cite{prophesee2026esp}. Los valores utilizados en las grabaciones propias se detallan en el capítulo~\ref{cap:5}.
+El comportamiento del sensor se puede ajustar mediante parámetros llamados \textit{biases}, que controlan, entre otras cosas, el umbral de contraste. Un umbral más bajo hace al sensor más sensible, por lo que registra cambios de luz más pequeños, pero también aumenta el ruido~\cite{gallego2022survey}. Algunas cámaras, como la EVK4, incluyen además un filtro antiparpadeo (AFK, por \textit{anti-flicker}), que elimina los eventos que se repiten dentro de una banda de frecuencias, como los que producen las luces artificiales al parpadear~\cite{prophesee2026esp}. Los valores utilizados en las grabaciones propias se detallan en el capítulo~\ref{cap:5}.
 
 \subsection{Sensores utilizados en esta memoria}
 
@@ -266,7 +274,7 @@ Existen diversos tipos de representaciones, pero esta memoria se enfoca en dos. 
 
 \subsection{Histogramas}
 
-El histograma es una de las representaciones más simples para trabajar con cámaras de eventos: cuenta cuántos eventos hubo en cada píxel durante una ventana de tiempo y reúne esos conteos en un cuadro, similar al de un video convencional~\cite{maqueda2018steering}. Gracias a esto, se puede utilizar en una red neuronal convencional sin muchos cambios. Que sea simple no significa que sea débil: RVT, por ejemplo, obtuvo resultados comparables a los mejores de su época en detección de objetos con una representación de este tipo~\cite{gehrig2023rvt}.
+El histograma es una de las representaciones más simples para trabajar con cámaras de eventos: cuenta cuántos eventos hubo en cada píxel durante una ventana de tiempo y reúne esos conteos en un cuadro, similar al de un video convencional~\cite{maqueda2018steering}. Gracias a esto, se puede utilizar en una red neuronal convencional sin muchos cambios. RVT, por ejemplo, obtuvo resultados comparables a los mejores de su época en detección de objetos con una representación de este tipo~\cite{gehrig2023rvt}.
 
 La duración de la ventana influye directamente en el resultado: mientras más larga es, más largo es el rastro que deja un objeto en movimiento. Ese rastro puede ayudar a la red a reconocer el movimiento, pero si es excesivo, la definición de los contornos se pierde~\cite{maqueda2018steering}. Por eso, la duración se debe elegir según la rapidez de lo que se quiere detectar y el contexto.
 
@@ -447,7 +455,7 @@ Este capítulo revisa los trabajos más cercanos a esta memoria. Primero se pres
 
 \subsection{Áreas de aplicación}
 
-Aunque la detección de rostros es una de las tareas más estudiadas de la visión por computador~\cite{becattini2024survey}, los trabajos con rostros en cámaras de eventos aún son pocos, y el área se ha descrito como un campo todavía en una etapa temprana~\cite{becattini2024survey}. La detección con eventos se ha desarrollado sobre todo en otros contextos, como el automotriz, con detectores de automóviles, peatones y ciclistas, o la detección de drones~\cite{magrini2025fred,chen2025evuav}.
+Aunque la detección de rostros es una de las tareas más estudiadas de la visión por computador~\cite{becattini2024survey}, los trabajos con rostros en cámaras de eventos aún son pocos, y el área se ha descrito como un campo todavía en una etapa temprana~\cite{becattini2024survey}. La detección con eventos se ha desarrollado sobre todo en contextos, como el automotriz, con detectores de automóviles, peatones y ciclistas, o la detección de drones~\cite{magrini2025fred,chen2025evuav}.
 
 \subsection{Memoria temporal: RED y RVT}
 
@@ -641,8 +649,6 @@ LADS~\cite{kielty2026lads} & Lleva la memoria a la representación y alcanza un 
 \end{tabularx}
 \end{table}
 
-En conjunto, cada trabajo resuelve una parte del problema, pero ninguno detecta bien varios rostros a la vez con eventos reales.
-
 En la literatura revisada hasta diciembre de 2026 no se encontró un trabajo que se centre en detectar varios rostros a la vez con eventos reales. FES incluye grupos, pero solo en 49 de sus 689 minutos, y sus resultados por separado muestran que es ahí donde sus modelos fallan. Además, quedan dos preguntas abiertas. La primera es cuánto aporta la memoria temporal en los grupos: FES compara sus modelos recurrentes con uno sin memoria, pero solo informa el resultado para el conjunto de prueba completo, donde predominan las grabaciones con una persona. La segunda es en qué casos los eventos complementan a una cámara RGB: FES no incluye video RGB, NEFER lo incluye pero con una persona por video, y los autores de FES plantean como trabajo pendiente una comparación con eventos y cuadros RGB de las mismas escenas~\cite{bissarinova2024fes}.
 
 Esta memoria aborda ese vacío con un detector entrenado con escenas de grupos, una comparación de la misma red con y sin memoria temporal, y grabaciones simultáneas de eventos y RGB con varias personas.
@@ -651,7 +657,7 @@ Esta memoria aborda ese vacío con un detector entrenado con escenas de grupos, 
 \chapter{Metodología propuesta}
 \label{cap:4}
 
-Este capítulo describe cómo se construyó el detector de múltiples rostros con eventos. El desarrollo avanzó por etapas, y cada una dejó una conclusión que guió la siguiente, como resume la figura~\ref{fig:4.1}. Primero se entrenó un detector simple con fotografías RGB. Luego se ajustó RVT a rostros, primero con la representación LADS y después con histogramas. Finalmente, se construyó una red más simple, sin memoria y con memoria temporal, para medir el aporte de esta última. Al final del capítulo se describen el preprocesamiento de los eventos, el aumento de datos, la configuración de entrenamiento y el filtrado del ruido. Los conjuntos de datos y las métricas se describen en el capítulo~\ref{cap:5}, y los resultados completos, en el capítulo~\ref{cap:6}.
+Este capítulo describe cómo se construyó el detector de múltiples rostros con eventos. El desarrollo avanzó por etapas, como resume la figura~\ref{fig:4.1}. Primero se entrenó un detector simple con fotografías RGB. Luego se ajustó RVT a rostros, primero con la representación LADS y después con histogramas. Finalmente, se construyó una red más simple, sin memoria y con memoria temporal, para medir el aporte de esta última. Al final del capítulo se describen el preprocesamiento de los eventos, el aumento de datos, la configuración de entrenamiento y el filtrado del ruido. Los conjuntos de datos y las métricas se describen en el capítulo~\ref{cap:5}, y los resultados completos, en el capítulo~\ref{cap:6}.
 
 \begin{figure}[htbp]
 \centering
@@ -686,9 +692,9 @@ Para adaptar RVT a rostros se tomaron las siguientes decisiones:
 
 Para la entrada se partió con LADS, descrita en el capítulo~\ref{cap:2}, porque su decaimiento conserva un rastro de lo que se movió, lo que debería ayudar cuando una persona se queda quieta. Se entrenaron redes con las variantes \textit{er} y \textit{log}, y se hicieron varios entrenamientos para elegir sus parámetros de decaimiento y para medir el efecto de la resolución de entrada y de la frecuencia de las etiquetas.
 
-El factor más importante resultó ser la resolución, más que la representación: pasar de media resolución (192$\times$256 píxeles) a resolución completa (384$\times$480) multiplicó el AP por 2,4. Por eso, todos los modelos posteriores usan la resolución completa. Los cuadros de FES, de 360$\times$480 píxeles, se rellenan hasta 384$\times$480 para que ambas dimensiones sean divisibles por 32, la reducción total de la red.
+El factor más importante resultó ser la resolución, más que la representación. Los primeros entrenamientos usaron los cuadros de FES reducidos a la mitad, para entrenar más rápido. Al usarlos en su tamaño original, de 360$\times$480 píxeles, el AP aumentó 2,4 veces. Esto se debe a que los rostros de la parte \textit{wild} son pequeños y, al reducirlos, quedan muy pocos píxeles para reconocerlos. Por eso, todos los modelos posteriores usan la resolución completa, con un relleno hasta 384$\times$480 para que ambas dimensiones sean divisibles por 32, la reducción total de la red.
 
-Los parámetros de decaimiento de LADS se habían calibrado para ventanas de 50 ms. Como el decaimiento depende de la duración de la ventana, al usarlos con ventanas de 33,3 ms cambiaba cuánto conserva cada canal de una ventana a la siguiente, y bajaba el contraste entre el rostro y el fondo. Reescalar las constantes de tiempo en la misma proporción, 33,3/50, recuperó ese contraste y subió el AP de 0,428 a 0,464, cerca de un 8~\%. Es decir, los parámetros de LADS deben ajustarse a la ventana usada, y no se pueden heredar de otra configuración.
+Los parámetros de decaimiento de LADS se habían calibrado para ventanas de 50 ms. Como el decaimiento depende de la duración de la ventana, al usarlos con ventanas de 33,3 ms cambiaba cuánto conserva cada canal de una ventana a la siguiente, y bajaba el contraste entre el rostro y el fondo. Reescalar las constantes de tiempo en la misma proporción, 33,3/50, recuperó ese contraste y subió el AP de 0,428 a 0,464, cerca de un 8~\%. Los parámetros de LADS deben ajustarse a la ventana usada, y no se pueden heredar de otra configuración.
 
 \section{Por qué se dejó LADS}
 
@@ -728,14 +734,14 @@ La pirámide de características y la cabeza son las mismas de RVT. La PAFPN, qu
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.99\textwidth]{fig_4_3.png}
-\caption[Pirámide de características de PANet]{Pirámide de características de PANet. (a) La FPN lleva la información de los mapas de menor resolución hacia los de mayor resolución. (b) PAFPN agrega un recorrido en el sentido contrario. Las partes (c) a (e) corresponden a otras tareas de PANet y no se usan en este trabajo. Reproducida de~\cite{liu2018panet}.}
+\caption[Pirámide de características (PAFPN) de las redes simples]{Pirámide de características (PAFPN) de las redes simples. (a) El primer recorrido lleva la información de los mapas de menor resolución hacia los de mayor resolución. (b) El segundo la lleva en el sentido contrario. En cada mapa se indica su resolución respecto de la entrada y, a la izquierda, su tamaño en celdas. La red sin memoria (3c) usa la misma pirámide. Elaboración propia a partir de~\cite{liu2018panet}.}
 \label{fig:4.3}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.80\textwidth]{fig_4_4.png}
-\caption[Cabeza de YOLOX (abajo), comparada con la de versiones anteriores de YOLO (arriba)]{Cabeza de YOLOX (abajo), comparada con la de versiones anteriores de YOLO (arriba). Cada nivel de la pirámide pasa por dos ramas: una para la clase (Cls.) y otra para la caja (Reg.) y el puntaje de objeto (IoU.). Reproducida de~\cite{ge2021yolox}.}
+\includegraphics[width=0.99\textwidth]{fig_4_4.png}
+\caption[Cabeza YOLOX]{Cabeza YOLOX, que se aplica por separado a cada nivel de la pirámide. Una rama estima la probabilidad de que haya un rostro en cada posición, y la otra, la caja y un puntaje de que haya un objeto. $H$ y $W$ son el alto y el ancho del mapa. Elaboración propia a partir de~\cite{ge2021yolox}.}
 \label{fig:4.4}
 \end{figure}
 
@@ -778,11 +784,11 @@ donde $N_{\text{ON}}$ y $N_{\text{OFF}}$ son la cantidad de eventos positivos y 
 Los datos de entrenamiento son pocos: 39 grabaciones de la parte \textit{wild} de FES, con grupos, y 240 de laboratorio, con una persona cada una (capítulo~\ref{cap:5}). Para que las redes no memoricen esas escenas se aplicó aumento de datos, que consiste en transformar al azar cada ejemplo de entrenamiento sin cambiar su contenido, transformando las cajas de la misma forma. Se usaron dos transformaciones:
 
 \begin{itemize}
-\item \textbf{Espejo horizontal}, con probabilidad 0,5. Un rostro reflejado sigue siendo un rostro, y la escena reflejada es igual de plausible.
+\item \textbf{Espejo horizontal}, con probabilidad 0,5.
 \item \textbf{Zoom}, que acerca o aleja la escena y luego recorta o rellena hasta el tamaño original. Enseña a la red a reconocer rostros de distintos tamaños, incluidos los más grandes que aparecen cuando una persona está cerca de la cámara.
 \end{itemize}
 
-En RVT el zoom es asimétrico. En FES \textit{wild}, la mitad de los rostros mide menos de 18 píxeles, por lo que alejar la escena los deja por debajo de lo que la red puede detectar. Por eso, los acercamientos (entre 1 y 1,5 veces) son cuatro veces más frecuentes que los alejamientos (entre 1 y 1,2 veces), y el zoom se aplica al 80~\% de las secuencias. En las redes simples, en cambio, el factor se elige entre 0,75 y 1,33, un rango simétrico que aleja tanto como acerca.
+En RVT el zoom es asimétrico. En FES \textit{wild}, la mitad de los rostros mide menos de 18 píxeles, por lo que alejar la escena los deja por debajo de lo que la red puede detectar. Por eso se mantuvieron los valores originales de RVT, en los que los acercamientos (entre 1 y 1,5 veces) son cuatro veces más frecuentes que los alejamientos (entre 1 y 1,2 veces), y el zoom se aplica al 80~\% de las secuencias. En las redes simples, en cambio, el factor se elige entre 0,75 y 1,33, un rango simétrico que aleja tanto como acerca.
 
 En las redes con memoria se agrega una condición: la transformación debe ser la misma en todos los pasos de una secuencia. Si cada cuadro se reflejara o acercara por separado, los rostros saltarían de un lugar a otro entre pasos y la memoria aprendería un movimiento que no existe. Por eso, en 6b y 6c se sortea un aumento por grabación y se aplica a todos sus cuadros.
 
@@ -790,18 +796,11 @@ No se usaron cambios de brillo ni de color, comunes con imágenes RGB, porque un
 
 \subsection{Configuración de entrenamiento}
 
-Esta sección explica cómo se entrenó cada red, y los hiperparámetros se resumen en la tabla~\ref{tab:6.1}, en el capítulo~\ref{cap:6}. RVT parte de los pesos de Gen1 y se entrena con secuencias de 11 pasos, como se describió antes, con AdamW y un programa OneCycle~\cite{smith2019superconvergence}, en el que la tasa de aprendizaje primero sube y luego baja. Además, se limita la norma del gradiente a 1,0, lo que evita actualizaciones demasiado grandes. Se guardó el modelo del paso con mejor AP de validación.
+Esta sección explica cómo se entrenó cada red, y los hiperparámetros se resumen en la tabla~\ref{tab:6.1}, en el capítulo~\ref{cap:6}. RVT parte de los pesos de Gen1 y se entrena con secuencias de 11 pasos, como se describió antes, con AdamW y un programa OneCycle~\cite{smith2019superconvergence}, que sube la tasa de aprendizaje al comienzo, para no alterar de golpe los pesos preentrenados, y luego la baja de forma gradual. También se limita la norma del gradiente a 1,0, lo que evita actualizaciones demasiado grandes. Se guardó el modelo del paso con mejor AP de validación.
 
 Las redes simples se entrenan desde cero con los mismos datos y la misma partición, durante 12 épocas. La tasa de aprendizaje sube de forma lineal durante los primeros 1.000 pasos y luego desciende siguiendo una curva coseno hasta el 5~\% de su valor inicial. La red sin memoria se entrena con lotes de 16 cuadros independientes. Las redes con memoria, en cambio, necesitan cuadros consecutivos: cada lote contiene 4 grabaciones, con 4 cuadros seguidos de cada una. La memoria pasa de un trozo al siguiente de la misma grabación, pero el gradiente se corta entre trozos, lo que limita el costo del entrenamiento.
 
-Las redes simples se entrenan con cuadros a 10 Hz, es decir, con una ventana de 33,3 ms cada 100 ms. La prueba, en cambio, se hace a 30 Hz, para evaluar todos los cuadros anotados. Para que la memoria vea siempre el mismo intervalo de 100 ms con que se entrenó, cada grabación de prueba se recorre tres veces a 10 Hz, desfasadas en un cuadro, como muestra la figura~\ref{fig:4.5}. Así, cada cuadro a 30 Hz se predice una sola vez y con la memoria de los pasos anteriores.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.89\textwidth]{fig_4_5.png}
-\caption[Prueba de las redes con memoria a 30 Hz]{Prueba de las redes con memoria a 30 Hz. Cada grabación se recorre tres veces a 10 Hz, desfasadas en un cuadro. Las flechas indican el estado de la memoria, que pasa de un paso al siguiente cada 100 ms. Elaboración propia.}
-\label{fig:4.5}
-\end{figure}
+Por limitaciones de hardware (sección~\ref{sec:config}), las redes simples se entrenaron con uno de cada tres cuadros anotados, es decir, a 10 Hz. La prueba se hizo con todos los cuadros, a 30 Hz, igual que en RVT. En las redes con memoria, el estado avanza cada 100 ms tanto en el entrenamiento como en la prueba.
 
 En todas las redes, las cajas con un puntaje menor que 0,001 se descartan y las repetidas se eliminan con NMS (capítulo~\ref{cap:2}), con un umbral de IoU de 0,5 en las redes simples y de 0,45 en RVT, el valor de su código original. El umbral bajo de puntaje permite calcular el AP con todas las detecciones. El umbral con que se calcula el F1 se describe en el capítulo~\ref{cap:5}.
 
@@ -892,7 +891,7 @@ NEFER se dividió por persona, de modo que nadie aparece en más de un conjunto:
 
 \section{Grabaciones propias}
 
-Los conjuntos anteriores no permiten comparar los eventos con RGB en escenas con varias personas: FES no incluye video RGB, y NEFER muestra a una sola persona quieta. Además, ninguno se grabó pensando en condiciones como poca luz, contraluz o movimiento rápido. Por eso se realizaron grabaciones propias con una cámara de eventos y una webcam a la vez.
+Los conjuntos anteriores no permiten comparar los eventos con RGB en escenas con varias personas: FES no incluye video RGB, y NEFER muestra a una sola persona quieta. Ninguno se grabó pensando en condiciones como poca luz, contraluz o movimiento rápido. Por eso se realizaron grabaciones propias con una cámara de eventos y una webcam a la vez.
 
 \subsection{Montaje}
 
@@ -920,12 +919,12 @@ Cada cámara tiene su propio reloj. Para llevarlos a uno solo, el programa de gr
 
 \subsection{Calibración}
 
-Para comparar una detección en la webcam con una en los eventos, hay que saber dónde cae un punto de una imagen en la otra. Ambas cámaras se calibraron con el método de Zhang~\cite{zhang2000calibration}, usando un tablero de ajedrez de 9$\times$6 esquinas interiores, con cuadros de 20 mm. Como la cámara de eventos no ve una imagen estática, el tablero se mostró parpadeando en la pantalla de una tableta. El parpadeo genera eventos en todo el tablero y permite reconstruir su imagen, mientras que la webcam lo ve directamente, como muestra la figura~\ref{fig:5.3}. Con varias posiciones del tablero se obtienen los parámetros internos de cada cámara y la rotación $R$ y la traslación $T$ que llevan un punto del sistema de la webcam al de la EVK4.
+Para comparar una detección en la webcam con una en los eventos, hay que saber dónde cae un punto de una imagen en la otra. Ambas cámaras se calibraron con el método de Zhang~\cite{zhang2000calibration}, usando un tablero de ajedrez de 9$\times$6 esquinas interiores, con cuadros de 20 mm. Como la cámara de eventos no ve una imagen estática, el tablero se mostró parpadeando en la pantalla de una tablet. El parpadeo genera eventos en todo el tablero y permite reconstruir su imagen, mientras que la webcam lo ve directamente, como muestra la figura~\ref{fig:5.3}. Con varias posiciones del tablero se obtienen los parámetros internos de cada cámara y la rotación $R$ y la traslación $T$ que llevan un punto del sistema de la webcam al de la EVK4.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=1.00\textwidth]{fig_5_3.jpg}
-\caption[Una de las posiciones del tablero durante la calibración, visto por la webcam y por la EVK4]{Una de las posiciones del tablero durante la calibración, mostrado parpadeando en la pantalla de una tableta, visto por (a) la webcam y (b) la EVK4. Los puntos de colores marcan las esquinas detectadas en cada cámara. Elaboración propia.}
+\caption[Una de las posiciones del tablero durante la calibración, visto por la webcam y por la EVK4]{Una de las posiciones del tablero durante la calibración, mostrado parpadeando en la pantalla de una tablet, visto por (a) la webcam y (b) la EVK4. Los puntos de colores marcan las esquinas detectadas en cada cámara. Elaboración propia.}
 \label{fig:5.3}
 \end{figure}
 
@@ -941,7 +940,7 @@ Z \approx \frac{f_x \cdot 0{,}15\ \text{m}}{w}
 \end{equation}
 donde $f_{x}$ es la distancia focal horizontal de la webcam en píxeles y $w$ es el ancho de la caja en píxeles. La distancia importa porque las cámaras están separadas unos 3 cm: el desplazamiento de un rostro entre ambas imágenes es de unos 100 píxeles de la EVK4 a 0,5 m, de 50 a 1 m y de 17 a 3 m. Si la distancia se estima con un error de 15~\%, la caja se corre unos 15 píxeles a 0,5 m y unos 5 a 1,5 m. Es un error tolerable para rostros de ese tamaño, pero es la principal fuente de desalineación entre ambas cámaras.
 
-Durante la sesión, la EVK4 giró unos 2,7\textdegree{} respecto de la webcam, y con la calibración inicial el error subió de menos de un píxel a 78 píxeles. Por eso se calibró de nuevo al final de la sesión, y cada toma usa la calibración que le corresponde, como muestra la tabla~\ref{tab:5.2}.
+Ambas cámaras se calibraron al inicio y al final de la sesión, y cada toma usa la calibración que le corresponde, como muestra la tabla~\ref{tab:5.2}.
 
 \begin{table}[htbp]
 \centering
@@ -1038,6 +1037,7 @@ También se mide cuánto tarda cada detector en procesar una ventana, porque un 
 Este capítulo presenta los resultados de las principales redes de este trabajo: la red simple sin memoria (3c), con LSTM (6b) y con DPLSTM (6c), y RVT con y sin memoria. Además, se analiza cuánto aporta cada módulo al incluirlo o retirarlo de estas arquitecturas.
 
 \section{Configuración de los entrenamientos}
+\label{sec:config}
 
 Todos los entrenamientos se hicieron en un mismo computador, con un procesador Intel Core i3-9100F de 4 núcleos, 16 GB de RAM y una tarjeta gráfica NVIDIA GTX 1660 con 6 GB de memoria. La tabla~\ref{tab:6.1} muestra los hiperparámetros de cada red.
 
@@ -1069,13 +1069,14 @@ Las redes entrenadas con NEFER, con el conjunto ampliado o con la partición de 
 
 \section{Efecto de la memoria en FES}
 
-Una cámara de eventos solo registra cambios, por lo que una persona que se queda quieta deja de generar información. Por eso, la memoria es uno de los módulos más importantes al trabajar con estas cámaras: permite seguir detectando un rostro a partir de lo que se observó antes. Para medir su aporte se compararon las mismas redes con y sin memoria, como muestra la tabla~\ref{tab:6.2}. También se probó una alternativa, en que la memoria no está en la red sino en la representación de los datos (LADS), que se analiza más adelante en este capítulo.
+Una cámara de eventos solo registra cambios, por lo que una persona que se queda quieta deja de generar información. La memoria es uno de los módulos más importantes al trabajar con estas cámaras: permite seguir detectando un rostro a partir de lo que se observó antes. Para medir su aporte se compararon las mismas redes con y sin memoria, como muestra la tabla~\ref{tab:6.2}. También se probó una alternativa, en que la memoria no está en la red sino en la representación de los datos (LADS), que se analiza más adelante en este capítulo.
 
 \begin{table}[htbp]
 \centering
 \small
 \caption[Resultados con y sin memoria en la prueba de FES. En las redes simples se informa el promedio de dos entrenamientos]{Resultados con y sin memoria en la prueba de FES. En las redes simples se informa el promedio de dos entrenamientos; RVT se entrenó una vez en cada caso. Elaboración propia.}
 \label{tab:6.2}
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Red} & \thead{Wild AP} & \thead{Wild AP50} & \thead{Wild AP75} & \thead{Lab. AP} & \thead{Lab. AP50} \\
@@ -1110,9 +1111,9 @@ RVT es una red más compleja, ya que incluye atención y parte de pesos preentre
 
 La diferencia no está en cuántos rostros encuentran, sino en qué tan bien los ubican. El AP50 es casi el mismo, de 0,874 en RVT y 0,871 en la red con LSTM, mientras que el AP75 baja de 0,712 en la red con LSTM a 0,564 en RVT. En laboratorio, en cambio, RVT obtiene un AP de 0,713, similar al de las redes simples.
 
-Sin memoria, RVT queda por debajo de la red simple, con 0,298 frente a 0,454. Es decir, la atención de RVT, que relaciona zonas lejanas de la imagen, no reemplaza a la memoria.
+Sin memoria, RVT queda por debajo de la red simple, con 0,298 frente a 0,454. La atención de RVT, que relaciona zonas lejanas de la imagen, no reemplaza a la memoria.
 
-Parte de los resultados de RVT se debe al preentrenamiento. Al entrenarlo desde cero, con la misma cantidad de pasos, su AP baja de 0,515 a 0,259 en \textit{wild} y de 0,713 a 0,617 en laboratorio. Es decir, partir de los pesos de Gen1 ayuda, aunque se hayan obtenido para detectar autos y peatones. El entrenamiento desde cero todavía mejoraba al terminar, por lo que con más pasos la diferencia podría ser menor.
+Parte de los resultados de RVT se debe al preentrenamiento. Al entrenarlo desde cero, con la misma cantidad de pasos, su AP baja de 0,515 a 0,259 en \textit{wild} y de 0,713 a 0,617 en laboratorio. Partir de los pesos de Gen1 ayuda, aunque se hayan obtenido para detectar autos y peatones. El entrenamiento desde cero todavía mejoraba al terminar, por lo que con más pasos la diferencia podría ser menor.
 
 RVT tiene la ventaja de ser más pequeña, con 4,4 millones de parámetros frente a 18,7 millones de la red con LSTM, aunque es más lenta: tarda 33 ms por ventana, frente a 23 ms. Esta comparación tiene límites, porque ambas redes difieren en varios aspectos a la vez, como la atención, la entrada y el preentrenamiento, y RVT se entrenó una sola vez. Aun así, muestra que una red simple con memoria puede detectar rostros en grupos tan bien como una más compleja.
 
@@ -1203,7 +1204,7 @@ Al comparar rostro por rostro los modelos con la primera capa de Gen1, la difere
 \label{fig:6.3}
 \end{figure}
 
-Además, el histograma es más rápido de calcular: toma unos 3 ms por ventana en CPU, frente a unos 21 ms de LADS \textit{er}. Por estas razones, los modelos finales usan histogramas.
+El histograma también es más rápido de calcular: toma unos 3 ms por ventana en CPU, frente a unos 21 ms de LADS \textit{er}. Por estas razones, los modelos finales usan histogramas.
 
 \section{Evaluación en las grabaciones propias}
 
@@ -1444,36 +1445,35 @@ En este capítulo se presentan la discusión, las conclusiones, las limitaciones
 
 \subsection{Aporte y límites de la memoria}
 
-La discusión parte por el aporte de la memoria. Como una cámara de eventos deja de registrar a los objetos que se quedan quietos, conservar información de los eventos pasados resulta primordial. La memoria ayuda sobre todo en escenas con muchos rostros, como las de la parte \textit{wild} de FES, donde el AP sube de 0,454 a 0,582 con LSTM. En esas escenas es común que algunas personas se queden quietas por momentos, y la memoria permite seguir detectándolas. En la parte de laboratorio, en cambio, su aporte es menor, ya que hay una sola persona que se mueve casi todo el tiempo.
+Lo primero es el aporte de la memoria. Una cámara de eventos deja de ver lo que se queda quieto, así que conservar los eventos pasados es primordial. La memoria ayuda sobre todo en escenas con muchos rostros, como las de FES \textit{wild}, donde el AP sube de 0,454 a 0,582 con LSTM. Son escenas más parecidas a un entorno real, donde las personas se mueven y se detienen, y la memoria amortigua bastante los momentos en que alguien se queda quieto. En las tomas de laboratorio su aporte es más discreto, porque hay un solo rostro que se mueve casi todo el tiempo.
 
-Sin embargo, la memoria solo puede conservar lo que ya observó. En la toma propia de una persona quieta durante un minuto (C5\_01), todas las redes de la tabla~\ref{tab:6.5} quedan con un AP50 de entre 0,10 y 0,13, tengan o no memoria.
+Esto tiene un límite: la memoria solo guarda lo que la red alcanzó a ver. En la toma de una persona quieta durante un minuto (C5\_01), todas las redes de la tabla~\ref{tab:6.5} quedan con un AP50 de entre 0,10 y 0,13, con o sin memoria.
 
 En el total de las grabaciones propias tampoco se observa una ventaja de la memoria: la red sin memoria obtiene un AP50 de 0,498 y la red con LSTM, 0,444, una diferencia menor que la que hay entre dos entrenamientos de esta última. Estas tomas son controladas y tienen entre una y tres personas, por lo que no representan un entorno real con grupos.
 
 \subsection{Red simple con memoria}
 
-En la parte \textit{wild} de FES, la red simple con LSTM encuentra tantos rostros como RVT, con un AP50 de 0,871 frente a 0,874. Ambas llegan a ese resultado por caminos distintos. RVT parte de pesos entrenados en un contexto complejo, como la conducción, donde ya aprendió a detectar varios objetos a la vez, por lo que solo necesita ajustarse a los rostros. Esto se nota al entrenarlo desde cero, ya que su AP baja de 0,515 a 0,259. La red simple, en cambio, aprende solo con los datos de FES, aunque con más parámetros (18,7 millones frente a 4,4). Esto sugiere que, para detectar rostros en grupos, una arquitectura convolucional con memoria puede ser suficiente, sin necesidad de atención.
+En la parte \textit{wild} de FES, la red simple con LSTM encuentra tantos rostros como RVT, con un AP50 de 0,871 y 0,874. Una explicación posible es que RVT ya sabía detectar: se entrenó antes con autos y peatones, un contexto complejo, y solo tuvo que aprender a distinguir rostros. Al entrenarlo desde cero, su AP baja de 0,515 a 0,259. La red simple aprendió todo solo con FES, aunque tiene más parámetros (18,7 millones contra 4,4). Para detectar rostros en grupos, entonces, puede bastar una red de convoluciones con memoria, sin atención.
 
-Con la partición de FES, la misma red supera al modelo ResNet-34 publicado por sus autores, con un mAP50 de 0,726 frente a 0,481 en \textit{wild} y menos parámetros (18,7 y 25,8 millones). En este caso, la memoria no explica la diferencia, porque ese modelo también la tiene. Puede deberse a que la red simple combina información de distintas escalas, lo que ayuda a detectar rostros pequeños, que son la mayoría en \textit{wild}. Sin embargo, este trabajo no midió por separado el efecto de cada parte.
+Con la partición de FES, esta misma red supera a la ResNet-34 que publicaron sus autores, con un mAP50 de 0,726 contra 0,481 en \textit{wild} y menos parámetros (18,7 y 25,8 millones). Esta vez la memoria no explica la diferencia, porque la ResNet-34 también la tiene. Podría deberse a que la red simple junta información de distintas escalas, lo que ayuda con los rostros pequeños, que son la mayoría en \textit{wild}, pero no se midió cuánto aporta cada parte.
 
 \subsection{Eventos como apoyo a la cámara RGB}
 
-Los eventos pueden servir de apoyo a un detector RGB pequeño como YuNet. A contraluz, donde la webcam se satura, al combinar ambos el F1 de YuNet sube de 0,16 a 0,61 con su corte por defecto y de 0,68 a 0,75 con un corte de 0,7. El tercer ejemplo de la figura~\ref{fig:6.4} muestra que se complementan en ambos sentidos: los eventos aportan donde falla la luz, y la webcam, donde falta movimiento. Este apoyo tiene un costo, porque la red de eventos agrega detecciones falsas: la precisión de YuNet a contraluz baja de 1,00 a 0,72 y 0,82, respectivamente. Además, en poca luz casi no ayuda.
+Los eventos sirven como apoyo a un detector RGB liviano como YuNet. A contraluz, donde la webcam se satura, usar ambos sube el F1 de YuNet de 0,16 a 0,61 con su corte por defecto, y de 0,68 a 0,75 con un corte de 0,7. El tercer ejemplo de la figura~\ref{fig:6.4} muestra que se ayudan en ambos sentidos: los eventos encuentran a una persona donde falla la luz, y la webcam, a otra que casi no se mueve. El costo son las detecciones falsas, porque la precisión a contraluz baja de 1,00 a 0,72 y 0,82. Con poca luz, los eventos casi no ayudan.
 
-Con los YOLO, en cambio, el aporte es mínimo. Son modelos más robustos, que ya resuelven la mayoría de los casos a contraluz: YOLO11n no encuentra 95 de los 1.691 rostros, y la red de eventos recupera solo 12 de ellos.
+Con un YOLO es distinto, porque ya es una red demasiado robusta. YOLO11n no encuentra 95 de los 1.691 rostros, y la red de eventos recupera solo 12 de ellos.
 
-Esto no significa que las cámaras de eventos no tengan espacio en esta tarea. La detección de rostros en RGB lleva décadas de desarrollo y cuenta con conjuntos como WIDER FACE, con 393.703 rostros~\cite{yang2016wider}. Con eventos, en cambio, el área está en una etapa temprana y los datos todavía son una limitación. Aun así, el trabajo futuro es prometedor: la misma red pasó de un AP50 de 0,44 a 0,62 en las grabaciones propias al entrenarla con la partición de FES, que incluye más personas en laboratorio, y a contraluz ya detecta algunos rostros que ningún detector RGB encuentra. Con más datos y ambas cámaras combinadas en un solo detector, estos resultados podrían mejorar.
+También hay que considerar que la detección de rostros en RGB lleva décadas de ventaja y tiene conjuntos como WIDER FACE, con 393.703 rostros~\cite{yang2016wider}, mientras que con eventos los datos todavía son pocos. Los trabajos a futuro son prometedores: al entrenarla con la partición de FES, que incluye más personas, la misma red pasó de un AP50 de 0,44 a 0,62 en las grabaciones propias, y a contraluz ya detecta algunos rostros que ningún detector RGB encuentra.
 
 \section{Conclusiones}
 
-Los resultados respaldan la hipótesis planteada, aunque con matices: la red con memoria temporal detecta varios rostros a la vez, pero los eventos solo complementan a un detector RGB en algunos casos. Las conclusiones de este trabajo se resumen en cinco puntos:
+Los resultados respaldan la hipótesis, aunque con matices: la red con memoria detecta varios rostros a la vez, pero los eventos solo complementan a un detector RGB en algunos casos. Las conclusiones se pueden resumir en cuatro puntos:
 
 \begin{itemize}
-\item \textbf{La memoria temporal es clave} para detectar rostros con cámaras de eventos en entornos reales, donde es común que algunas personas se queden quietas. Incorporarla fue lo que más ayudó a detectar múltiples rostros en FES \textit{wild}. Sin embargo, no resuelve el caso de una persona quieta por muchos segundos, un punto en el que se debe seguir trabajando.
-\item \textbf{RVT es la red con mejor relación entre rostros encontrados y cantidad de parámetros}, pero una red simple con memoria encuentra tantos rostros como ella y los ubica mejor. Entrenada con la partición de FES, la red simple también supera en \textit{wild} a la ResNet-34 de solo cajas publicada por los autores de ese conjunto.
-\item \textbf{El histograma resultó la mejor representación para detectar rostros con una red que ya tiene memoria.} Frente a LADS, ubica mejor los rostros y se calcula entre 5 y 6 veces más rápido. LADS solo fue mejor cuando la red no tenía memoria. En cuanto al filtro de ruido, no constituye una mejora real frente a no usarlo.
-\item \textbf{Los eventos sirven para detectar rostros y pueden complementar a un detector RGB} pequeño como YuNet, sobre todo a contraluz. Con detectores más robustos, como los YOLO, no hay una mejora real, en parte porque la detección de rostros con eventos aún está en una etapa temprana, mientras que con cámaras convencionales lleva años de ventaja.
-\item \textbf{La red propuesta mejora la detección de múltiples rostros con eventos} y puede ser un complemento de las cámaras RGB en escenarios difíciles, como el contraluz. Sin embargo, usar solo eventos da peores resultados que usar RGB, por lo que no reemplaza a una cámara convencional.
+\item \textbf{La memoria temporal es clave} para detectar rostros con cámaras de eventos en entornos reales, donde habrá personas que se queden quietas y que igual deben ser detectadas. Fue lo que más ayudó a detectar múltiples rostros en FES \textit{wild}. No alcanza cuando alguien está quieto por muchos segundos, y es un punto en el que se debe seguir trabajando.
+\item \textbf{RVT es la red con mejor relación entre detecciones y parámetros.} Una red simple con memoria, eso sí, encuentra tantos rostros como ella y los ubica mejor. Con la partición de FES, también supera en \textit{wild} a la ResNet-34 de solo cajas que publicaron los autores de ese conjunto.
+\item \textbf{De las dos representaciones que se probaron, la mejor para detectar rostros fue el histograma}, en una red que ya tiene memoria. Ubica mejor los rostros que LADS y se calcula entre 5 y 6 veces más rápido. LADS solo fue mejor cuando la red no tenía memoria. El filtro de ruido no fue una mejora real frente a no usarlo.
+\item \textbf{Los eventos pueden complementar a una red RGB liviana} como YuNet, sobre todo a contraluz. Con redes RGB robustas y muy trabajadas, como los YOLO, no hay una mejora real. Usar únicamente eventos es claramente peor, por lo que no reemplazan a una cámara convencional.
 \end{itemize}
 
 \section{Limitaciones}
@@ -1546,7 +1546,7 @@ Se probaron cuatro arquitecturas, de menor a mayor complejidad:
 
 \section{Resultados de esta etapa}
 
-La tabla~\ref{tab:A.1} resume los resultados. El MLP apenas se acerca a la referencia sin imagen: con 128 píxeles la mejora muy poco y con 480 no la alcanza. Sus predicciones casi no cambian entre fotografías y reproducen la frecuencia de rostros en cada celda. Es decir, aprende dónde suelen estar los rostros, pero no cómo se ven. Aumentar los datos, la regularización o la resolución no lo corrigió. Al contrario, pasar de imágenes de 128 píxeles en escala de grises a 480$\times$480 en color multiplicó sus parámetros por 41 y empeoró su pérdida. Con la misma configuración, la CNN de 5 capas reduce la pérdida casi a la mitad y encuentra el 61~\% de los rostros con una precisión de 84~\%, con 347 veces menos parámetros que el MLP.
+La tabla~\ref{tab:A.1} resume los resultados. El MLP apenas se acerca a la referencia sin imagen: con 128 píxeles la mejora muy poco y con 480 no la alcanza. Sus predicciones casi no cambian entre fotografías y reproducen la frecuencia de rostros en cada celda. Aprende dónde suelen estar los rostros, pero no cómo se ven. Aumentar los datos, la regularización o la resolución no lo corrigió. Al contrario, pasar de imágenes de 128 píxeles en escala de grises a 480$\times$480 en color multiplicó sus parámetros por 41 y empeoró su pérdida. Con la misma configuración, la CNN de 5 capas reduce la pérdida casi a la mitad y encuentra el 61~\% de los rostros con una precisión de 84~\%, con 347 veces menos parámetros que el MLP.
 
 La diferencia se explica por la estructura de cada red. Una convolución aplica el mismo filtro en toda la imagen, por lo que un rostro se reconoce de la misma forma en cualquier posición. El MLP, en cambio, tiene pesos distintos para cada píxel, y tendría que aprender a reconocer un rostro por separado en cada lugar de la imagen.
 
@@ -1576,7 +1576,7 @@ Esta etapa dejó dos conclusiones. La primera es que la arquitectura pesa más q
 
 \section{Del RGB a los eventos}
 
-Antes de diseñar detectores para eventos, se midió cuánto de lo aprendido con fotografías sirve directamente con eventos. Para esto, se entrenó con las fotografías de Open Images un detector formado por una ResNet-18, una pirámide de características y una cabeza YOLOX, la misma arquitectura de la red simple sin memoria que se describe en el capítulo~\ref{cap:4}. Luego se evaluó, sin reentrenarlo, con los histogramas de eventos del conjunto de prueba de FES. Obtuvo un AP de 0,013 en la parte \textit{wild} y de 0,205 en la de laboratorio. Es decir, lo aprendido con fotografías casi no se transfiere a los eventos. Algo se rescata en el laboratorio, donde los rostros son grandes y su contorno se parece un poco al de una fotografía, pero con los rostros pequeños de los grupos el detector prácticamente no encuentra nada.
+Antes de diseñar detectores para eventos, se midió cuánto de lo aprendido con fotografías sirve directamente con eventos. Para esto, se entrenó con las fotografías de Open Images un detector formado por una ResNet-18, una pirámide de características y una cabeza YOLOX, la misma arquitectura de la red simple sin memoria que se describe en el capítulo~\ref{cap:4}. Luego se evaluó, sin reentrenarlo, con los histogramas de eventos del conjunto de prueba de FES. Obtuvo un AP de 0,013 en la parte \textit{wild} y de 0,205 en la de laboratorio. Lo aprendido con fotografías casi no se transfiere a los eventos. Algo se rescata en el laboratorio, donde los rostros son grandes y su contorno se parece un poco al de una fotografía, pero con los rostros pequeños de los grupos el detector prácticamente no encuentra nada.
 
 También se evaluó si las fotografías sirven como punto de partida para entrenar con eventos. La misma red, entrenada con eventos a partir del modelo de fotografías, obtuvo un AP de 0,422 en \textit{wild} y de 0,665 en laboratorio, valores similares a los que obtuvo partiendo de ImageNet (0,427 y 0,651) y entrenada desde cero (0,453 y 0,686). Como partir de fotografías no ayudó, las redes simples de este trabajo se entrenaron desde cero.
 
