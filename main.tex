@@ -800,7 +800,7 @@ Esta sección explica cómo se entrenó cada red, y los hiperparámetros se resu
 
 Las redes simples se entrenan desde cero con los mismos datos y la misma partición, durante 12 épocas. La tasa de aprendizaje sube de forma lineal durante los primeros 1.000 pasos y luego desciende siguiendo una curva coseno hasta el 5~\% de su valor inicial. La red sin memoria se entrena con lotes de 16 cuadros independientes. Las redes con memoria, en cambio, necesitan cuadros consecutivos: cada lote contiene 4 grabaciones, con 4 cuadros seguidos de cada una. La memoria pasa de un trozo al siguiente de la misma grabación, pero el gradiente se corta entre trozos, lo que limita el costo del entrenamiento.
 
-Por limitaciones de hardware (sección~\ref{sec:config}), las redes simples se entrenaron con uno de cada tres cuadros anotados, es decir, a 10 Hz. La prueba se hizo con todos los cuadros, a 30 Hz, igual que en RVT. En las redes con memoria, el estado avanza cada 100 ms tanto en el entrenamiento como en la prueba.
+Por limitaciones de hardware (sección~\ref{sec:config}), las redes simples se entrenaron con uno de cada tres cuadros anotados, es decir, a 10 Hz. La prueba se hizo con todos los cuadros, a 30 Hz, igual que en RVT. En las redes con memoria, el estado avanza cada 100 ms tanto en el entrenamiento como en la prueba. Para eso, cada grabación de prueba se recorre tres veces a 10 Hz, con un cuadro de desfase entre cada una.
 
 En todas las redes, las cajas con un puntaje menor que 0,001 se descartan y las repetidas se eliminan con NMS (capítulo~\ref{cap:2}), con un umbral de IoU de 0,5 en las redes simples y de 0,45 en RVT, el valor de su código original. El umbral bajo de puntaje permite calcular el AP con todas las detecciones. El umbral con que se calcula el F1 se describe en el capítulo~\ref{cap:5}.
 
@@ -1473,7 +1473,7 @@ Los resultados respaldan la hipótesis, aunque con matices: la red con memoria d
 \item \textbf{La memoria temporal es clave} para detectar rostros con cámaras de eventos en entornos reales, donde habrá personas que se queden quietas y que igual deben ser detectadas. Fue lo que más ayudó a detectar múltiples rostros en FES \textit{wild}. No alcanza cuando alguien está quieto por muchos segundos, y es un punto en el que se debe seguir trabajando.
 \item \textbf{RVT es la red con mejor relación entre detecciones y parámetros.} Una red simple con memoria, eso sí, encuentra tantos rostros como ella y los ubica mejor. Con la partición de FES, también supera en \textit{wild} a la ResNet-34 de solo cajas que publicaron los autores de ese conjunto.
 \item \textbf{De las dos representaciones que se probaron, la mejor para detectar rostros fue el histograma}, en una red que ya tiene memoria. Ubica mejor los rostros que LADS y se calcula entre 5 y 6 veces más rápido. LADS solo fue mejor cuando la red no tenía memoria. El filtro de ruido no fue una mejora real frente a no usarlo.
-\item \textbf{Los eventos pueden complementar a una red RGB liviana} como YuNet, sobre todo a contraluz. Con redes RGB robustas y muy trabajadas, como los YOLO, no hay una mejora real. Usar únicamente eventos es claramente peor, por lo que no reemplazan a una cámara convencional.
+\item \textbf{Los eventos pueden complementar a una red RGB liviana} como YuNet, sobre todo a contraluz. Con redes RGB robustas y muy trabajadas, como los YOLO, no hay una mejora real. Por sí solos, los eventos dan resultados claramente peores, por lo que no reemplazan a una cámara convencional.
 \end{itemize}
 
 \section{Limitaciones}
