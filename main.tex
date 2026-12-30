@@ -882,7 +882,7 @@ Cada cámara tiene su propio reloj. Para llevarlos a uno solo, el programa de gr
 \subsection{Calibración}
 \label{sec:5.3.3}
 
-Para comparar una detección en la webcam con una en los eventos, hay que saber dónde cae un punto de una imagen en la otra. Ambas cámaras se calibraron con el método de Zhang~\cite{zhang2000calibration}, usando un tablero de ajedrez de 9$\times$6 esquinas interiores, con cuadros de 20 mm. Como la cámara de eventos no ve una imagen estática, el tablero se mostró parpadeando en la pantalla de una tablet. El parpadeo genera eventos en todo el tablero y permite reconstruir su imagen, mientras que la webcam lo ve directamente, como muestra la figura~\ref{fig:5.3}. Con varias posiciones del tablero se obtienen los parámetros internos de cada cámara y la posición de una respecto de la otra.
+Para usar las dos cámaras juntas, hay que saber dónde cae un punto de una imagen en la otra. Para eso se calibraron con el método de Zhang~\cite{zhang2000calibration}, que consiste en mostrarles a ambas un tablero de ajedrez en distintas posiciones. Como la cámara de eventos no ve lo que está inmóvil, el tablero se mostró parpadeando en la pantalla de una tablet, como muestra la figura~\ref{fig:5.3}. Con esto se obtiene la posición de una cámara respecto de la otra, con un error mediano menor a medio píxel.
 
 \begin{figure}[htbp]
 \centering
@@ -891,7 +891,7 @@ Para comparar una detección en la webcam con una en los eventos, hay que saber 
 \label{fig:5.3}
 \end{figure}
 
-Las cámaras están separadas unos 3 cm, por lo que un mismo rostro aparece en un lugar distinto en cada imagen, como muestra la figura~\ref{fig:5.2}. Esa diferencia depende de la distancia a la que está la persona: es de unos 100 píxeles a 0,5 m y de solo 17 a 3 m. Por eso, para llevar una caja de la webcam a la imagen de eventos, primero se estima esa distancia a partir del ancho de la caja, suponiendo que un rostro mide unos 15 cm: mientras más grande se ve, más cerca está. El detalle del cálculo y de las calibraciones está en el anexo~\ref{cap:A}.
+Las cámaras están separadas unos 3 cm, por lo que un mismo rostro aparece en un lugar distinto en cada imagen, como muestra la figura~\ref{fig:5.2}. Mientras más cerca está la persona, mayor es esa diferencia: unos 100 píxeles a 0,5 m y solo 17 a 3 m. Por eso, para llevar una caja de la webcam a la imagen de eventos, primero se estima a qué distancia está el rostro, según su ancho en la imagen. El anexo~\ref{cap:A} explica el cálculo.
 
 \subsection{Tomas}
 \label{sec:5.3.4}
@@ -1519,20 +1519,28 @@ A partir de las limitaciones anteriores, se proponen las siguientes líneas de t
 % ======================================================================
 \appendix
 
-\chapter{Paso de una caja de la webcam a la imagen de eventos}
+\chapter{Calibración cámara de eventos - webcam}
 \label{cap:A}
 
-La calibración de la sección~\ref{sec:5.3.3} entrega las matrices de parámetros internos de la webcam y de la EVK4, $K_r$ y $K_e$, y la rotación $R$ y la traslación $T$ entre ambas cámaras. Como un rostro es casi plano y suele estar de frente, se trata como un plano a una distancia $Z$ de la webcam. Sus puntos se llevan a la imagen de eventos con la homografía:
-\begin{equation}
-H = K_e \left(R + \frac{T n^\top}{Z}\right) K_r^{-1}
-\end{equation}
-donde $n = (0, 0, 1)^\top$ es la normal del plano. La distancia se estima a partir del ancho de la caja, suponiendo que un rostro mide unos 15 cm de ancho:
+Este anexo explica cómo se llevó una caja de la webcam a la imagen de eventos. El proceso tiene tres pasos:
+
+\begin{enumerate}
+\item \textbf{Calibrar las cámaras.} Se usó un tablero de 9$\times$6 esquinas interiores, con cuadros de 20 mm, en varias posiciones a entre 0,6 y 1,5 m. Al detectar las mismas esquinas en ambas imágenes se obtienen los parámetros internos de la webcam y de la EVK4, $K_r$ y $K_e$, y la rotación $R$ y la traslación $T$ entre ellas.
+\item \textbf{Estimar la distancia del rostro.} Se supone que un rostro mide unos 15 cm de ancho, por lo que su distancia $Z$ se obtiene del ancho de la caja, $w$, y de la distancia focal de la webcam, $f_x$, ambos en píxeles:
 \begin{equation}
 Z \approx \frac{f_x \cdot 0{,}15\ \text{m}}{w}
 \end{equation}
-donde $f_x$ es la distancia focal horizontal de la webcam y $w$ es el ancho de la caja, ambos en píxeles. Si la distancia se estima con un error de 15~\%, la caja se corre unos 15 píxeles a 0,5 m y unos 5 a 1,5 m, lo que es tolerable para rostros de ese tamaño.
+Por ejemplo, una caja de 134 píxeles de ancho corresponde a un rostro a cerca de 1 m.
+\item \textbf{Llevar la caja a los eventos.} Como un rostro es casi plano y suele estar de frente, se trata como un plano a la distancia $Z$, y sus puntos se trasladan con la homografía:
+\begin{equation}
+H = K_e \left(R + \frac{T n^\top}{Z}\right) K_r^{-1}
+\end{equation}
+donde $n = (0, 0, 1)^\top$ es la normal del plano. También se corrige la distorsión de ambos lentes.
+\end{enumerate}
 
-Ambas cámaras se calibraron al inicio y al final de la sesión, y cada toma usa la calibración que le corresponde, como muestra la tabla~\ref{tab:A.1}.
+El error principal viene de la distancia, porque no todos los rostros miden 15 cm. Si se estima con un error de 15~\%, la caja se corre unos 15 píxeles a 0,5 m y unos 5 a 1,5 m, lo que es tolerable para rostros de ese tamaño.
+
+Las cámaras se calibraron al inicio y al final de la sesión. Al comparar ambas calibraciones se vio que la EVK4 había girado cerca de 2,7\textdegree{} entre medio. Por eso, cada toma usa la calibración que le corresponde, como muestra la tabla~\ref{tab:A.1}.
 
 \begin{table}[!h]
 \centering
